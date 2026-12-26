@@ -95,6 +95,7 @@ script/test                       # every test, compiled: some minutes each
 script/test agent_mcp gen_agent   # these ones
 script/test --cruby               # the same under Ruby, in seconds: no proof that they compile
 script/generator-test             # what the generator writes; needs no Spinel
+script/served-e2e                 # an application with tokens, built, served and called
 ```
 
 They use a checkout of CyberTrain in `../CyberTrain`, or in `CYBERTRAIN_ROOT`,
@@ -102,6 +103,11 @@ and `script/test` needs the Spinel release that checkout pins on `PATH`.
 `spin test` does not run here: the tests need the framework, which this
 package does not depend on, so `script/test` runs them in a package that
 depends on both.
+
+`script/served-e2e` also needs Node.js 20 or later, for the official MCP SDK's
+client; without it that check is skipped and said so, except under CI. CI
+(`.github/workflows/ci.yml`) runs all of the above on the CyberTrain branch or
+release `FRAMEWORK_REF` names, and once a week on CyberTrain's main.
 
 ## License
 

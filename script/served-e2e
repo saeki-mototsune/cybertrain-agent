@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Drives an application with `cybertrain generate agent_tokens` from end to
+# end, served: a new app on a checkout of CyberTrain with a scaffold and
+# `generate authentication`, this package added by `spin add`, the
+# generator, `db migrate`, `build`, `spin run gen -- --check`, every test the
+# app has run by `cybertrain test --compiled`, then the built binary on a
+# free port. A user issues a token on the served page, a program uses it with
+# curl and the official MCP SDK's client does with its three protocol
+# versions (which needs Node.js 20 or later), and the app's commands list and
+# revoke it, and issue one. The first failure stops it with a non-zero status
+# and leaves the app's directory in place to look at.
+#
+# This was CyberTrain's `script/auth-e2e agent-tokens` while it held the
+# agent access. The app, its build and its server are still made by that
+# checkout's script/e2e.d/lib.sh, auth.sh and auth_served.sh; what is this
+# package's is in e2e.d/ here.
+#
+# CYBERTRAIN_ROOT is the checkout, ../CyberTrain unless set. Its CLI is run
+# (`ruby -I`), or, with CYBERTRAIN_E2E_CLI=gem, the `cybertrain` on PATH. It
+# compiles the app and its tests, at the same time: minutes, not seconds.
+#
+# usage: script/served-e2e
+# Some variables are set for, or read from, the checkout's files:
+# shellcheck disable=SC2034
+set -euo pipefail
+
+usage() {
+  echo "usage: script/served-e2e" >&2
+  exit 2
+}
+[ $# -eq 0 ] || usage
+
+PACKAGE=$(cd "$(dirname "$0")/.." && pwd)
+framework=${CYBERTRAIN_ROOT:-$PACKAGE/../CyberTrain}
+if [ ! -f "$framework/script/e2e.d/auth_served.sh" ]; then
+  echo "served-e2e: no checkout of CyberTrain in $framework: set CYBERTRAIN_ROOT to one" >&2
+  exit 2
+fi
+framework=$(cd "$framework" && pwd)
+
+# e2e_init sets ROOT, which everything from the checkout reads, to the
+# checkout lib.sh is in.
+# shellcheck source=/dev/null
+. "$framework/script/e2e.d/lib.sh"
+e2e_init served-e2e
+SECRET=served-e2e-secret-served-e2e-secret-served-e2e
+
+e2e_use_cli
+
+# shellcheck source=/dev/null
+. "$ROOT/script/e2e.d/auth.sh"
+# shellcheck source=/dev/null
+. "$ROOT/script/e2e.d/auth_served.sh"
+# shellcheck source=script/e2e.d/auth_agent_tokens.sh
+. "$PACKAGE/script/e2e.d/auth_agent_tokens.sh"
+# shellcheck source=script/e2e.d/mcp_client.sh
+. "$PACKAGE/script/e2e.d/mcp_client.sh"
+
+# The app with both generators, built and tested, then served. The names are
+# those auth_served.sh's and e2e.d/auth_agent_tokens.sh's functions share.
+run_agent_tokens() {
+  # shellcheck disable=SC2034 # read by the functions this one calls
+  local flag="" base port jar mails reset_mail raw
+  WORK=$(e2e_workdir "served-e2e-$VARIANT")
+  E2E_LEFT=$WORK
+  SERVER_LOG=""
+  served_generate
+  tokens_generate
+  build_and_test
+  served_start
+  tokens_page
+  tokens_program
+  tokens_mcp
+  tokens_command
+  stop_server
+  unset CYBERTRAIN_SECRET_KEY_BASE
+  cd "$ROOT"
+  rm -rf "$WORK"
+  step "PASS"
+}
+
+VARIANT=agent-tokens
+e2e_scenario "$VARIANT"
+run_agent_tokens
+E2E_SCENARIO=""
+echo "served-e2e: PASS in ${SECONDS}s"
