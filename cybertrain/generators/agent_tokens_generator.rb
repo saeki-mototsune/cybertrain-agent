@@ -12,7 +12,7 @@ require "cybertrain/cli/generator_base"
 require_relative "agent_tokens/files"
 
 class Cybertrain::Generators::AgentTokensGenerator < Cybertrain::Generators::Base
-  usage Cybertrain::Generators::AgentTokens::USAGE
+  usage Cybertrain::Generators::AgentTokens::HELP
 
   EXTENSION = "cybertrain/generator/agent"
   LOCKED = "[lock.cybertrain-agent]"
@@ -20,11 +20,13 @@ class Cybertrain::Generators::AgentTokensGenerator < Cybertrain::Generators::Bas
   # The command fails when a file had no place for its lines, since programs
   # are refused, or tokens outlive a password, until they are added.
   def generate
-    refuse self.class.usage unless args.empty?
+    refuse Cybertrain::Generators::AgentTokens::USAGE unless args.empty?
 
     outcome = Cybertrain::Generators::AgentTokens.generate_agent_tokens(root, force?)
-    add_gen_extension(EXTENSION)
+    # The diffs first: they are what is left to do by hand, and a step that
+    # raises after them must not take them with it.
     outcome.files.manual.each { |diff| puts diff }
+    add_gen_extension(EXTENSION)
     print_next
     return if outcome.blocked.empty?
 
@@ -48,6 +50,9 @@ class Cybertrain::Generators::AgentTokensGenerator < Cybertrain::Generators::Bas
   # path can run the generator before `spin lock`.
   def locked?
     path = File.join(root, "spin.lock")
-    File.file?(path) && File.read(path).lines.any? { |line| line.strip == LOCKED }
+    return false unless File.file?(path)
+
+    # As UTF-8 whatever the locale says, and a stray byte is no error here.
+    File.read(path, encoding: "UTF-8").scrub.lines.any? { |line| line.strip == LOCKED }
   end
 end

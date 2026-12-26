@@ -57,6 +57,20 @@ class Shop
   end
 end
 
+# What `cybertrain generate agent_tokens` does of the application in root for
+# a caller whose locale is C, where Ruby reads a file as US-ASCII: [whether it
+# succeeded, what it printed]. In a process of its own, since the encoding is
+# read when Ruby starts.
+def generate_in_c_locale(root)
+  code = 'require "cybertrain/cli/generator_gems"; require ARGV[0]; ' \
+         'Cybertrain::Generators::AgentTokensGenerator.new(ARGV[1], []).generate'
+  paths = $LOAD_PATH.flat_map { |path| ["-I", path.to_s] }
+  generator = "#{PACKAGE_ROOT}/cybertrain/generators/agent_tokens_generator"
+  out = IO.popen({ "LC_ALL" => "C", "LANG" => "C", "RUBYOPT" => nil },
+                 [RbConfig.ruby, *paths, "-e", code, generator, root], err: [:child, :out], &:read)
+  [$?.success?, out.force_encoding("UTF-8")]
+end
+
 def shop(database = "sqlite")
   Dir.mktmpdir("agent-tokens-generator") do |dir|
     root = File.join(File.realpath(dir), "shop")
@@ -132,6 +146,15 @@ test "what comes next names spin lock until the package is locked" do
   end
 end
 
+test "a spin.lock that is not ASCII is read in the C locale" do
+  shop do |app|
+    app.put("spin.lock", "# ロックファイル\n[lock.cybertrain-agent]\nversion = \"0.1.0\"\n")
+    ok, out = generate_in_c_locale(app.root)
+    assert ok, out
+    refute out.include?("cybertrain spin lock"), out
+  end
+end
+
 test "an argument is refused with the usage" do
   shop do |app|
     before = app.snapshot
@@ -145,7 +168,11 @@ end
 
 test "the command finds it in the application's package, and --help changes nothing" do
   shop do |app|
-    assert_equal [0, "usage: cybertrain generate agent_tokens [--force]\n"], app.command("--help")
+    status, help = app.command("--help")
+    assert_equal 0, status
+    assert help.start_with?("usage: cybertrain generate agent_tokens [--force]\n"), help
+    ["--force: overwrite the files it writes whole", "Exits with 1", "`agent:` in config/routes.rb",
+     "and no others"].each { |words| assert_includes help, words }
     refute File.exist?(File.join(app.root, "app/models/agent_token.rb"))
     assert_equal 0, app.command[0]
     assert File.exist?(File.join(app.root, "app/models/agent_token.rb"))
@@ -179,6 +206,17 @@ test "a line without its place fails the command after the rest is written" do
     assert_equal model, app.read(USER)
     assert_includes app.read("bin/gen.rb"), "\n#{EXTENSION}\n"
     assert_includes app.read("bin/shop.rb"), "\n#{RUNTIME}"
+  end
+end
+
+# The diffs are what is left to do by hand: a step after the edits that fails
+# must not take them with it.
+test "the diffs are printed before a later step that fails" do
+  shop do |app|
+    app.put(USER, app.read(USER).sub("class User\n", "class Person\n"))
+    app.put("bin/gen.rb", "# 生成\n#{app.read("bin/gen.rb")}")
+    _ok, out = generate_in_c_locale(app.root)
+    assert_includes out, "\n+  def revoke_agent_tokens_on_new_password\n"
   end
 end
 

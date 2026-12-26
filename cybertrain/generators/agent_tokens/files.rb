@@ -57,6 +57,19 @@ module Cybertrain
   module Generators
     module AgentTokens
       USAGE = "usage: cybertrain generate agent_tokens [--force]"
+      # What `--help` prints; a refusal prints USAGE alone.
+      HELP = <<~TEXT
+        #{USAGE}
+          Let programs act for the users of an application that has
+          `generate authentication`: tokens a user issues and revokes at
+          /account/agent_tokens (or `./NAME agent_token:issue EMAIL NAME
+          [DAYS]`, agent_token:list, :revoke), stored as digests, a log of
+          what programs did, tests, and the lines in the User model and
+          the Authentication concern. They open the routes marked
+          `agent:` in config/routes.rb, and no others. Exits with 1, the
+          diff printed, when one of the two has no place for its lines.
+          --force: overwrite the files it writes whole.
+      TEXT
       REQUIRE = "cybertrain/agent"
       ROUTE_MARK = "/account/agent_tokens"
       ROUTES = "get \"/account/agent_tokens\", to: \"agent_tokens#index\", as: \"account_agent_tokens\"\n" \
@@ -125,7 +138,7 @@ module Cybertrain
       # A GenerateResult with nothing in it yet.
       def self.no_files
         CLI::Authentication::GenerateResult.new(Array.new(0) { "" }, Array.new(0) { "" }, Array.new(0) { "" },
-                                           Array.new(0) { "" })
+                                                Array.new(0) { "" })
       end
 
       def self.write_migrations(files, root)
@@ -143,7 +156,7 @@ module Cybertrain
         return nil if File.exist?(path) && CLI::Authentication.included?(File.read(path))
 
         raise CLI::InvalidArgument, "#{path} has no `#{CLI::Authentication::INCLUDE_LINE}` line: " \
-                               "run cybertrain generate authentication first"
+                                    "run cybertrain generate authentication first"
       end
 
       # The framework's methods of a controller that the concern's lines call:
@@ -158,7 +171,7 @@ module Cybertrain
               next unless defines?(line.strip, name)
 
               raise CLI::InvalidArgument, "#{path}:#{number} defines #{name}, which the framework's controllers have " \
-                                     "for requests with an access token: rename it, then run this again"
+                                          "for requests with an access token: rename it, then run this again"
             end
           end
         end

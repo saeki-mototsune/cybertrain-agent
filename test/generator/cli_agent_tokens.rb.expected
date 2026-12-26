@@ -1288,7 +1288,6 @@ identical lib/tasks/user.rake (agent tokens)
 identical route /account/agent_tokens
 identical bin/gone.rb (require "cybertrain/agent")
 identical bin/db.rb (require "cybertrain/agent")
-insert bin/gen.rb (require "cybertrain/generator/agent")
 manual  app/models/user.rb: the place for these lines is gone: add them by hand (the diff is of the file as generate authentication writes it)
 --- a/app/models/user.rb
 +++ b/app/models/user.rb
@@ -1362,6 +1361,7 @@ manual  app/controllers/concerns/authentication.rb: the place for these lines is
      nil
    end
  
+insert bin/gen.rb (require "cybertrain/generator/agent")
 
 next:
   resources :articles, agent: true  # in config/routes.rb: the actions programs may call
@@ -1548,7 +1548,6 @@ identical lib/tasks/user.rake (agent tokens)
 identical route /account/agent_tokens
 identical bin/missing0.rb (require "cybertrain/agent")
 identical bin/db.rb (require "cybertrain/agent")
-insert bin/gen.rb (require "cybertrain/generator/agent")
 manual  app/models/user.rb: there is no such file: add these lines where its code is (the diff is of the file as generate authentication writes it)
 --- a/app/models/user.rb
 +++ b/app/models/user.rb
@@ -1587,6 +1586,7 @@ manual  app/models/user.rb: there is no such file: add these lines where its cod
      nil
    end
  end
+insert bin/gen.rb (require "cybertrain/generator/agent")
 
 next:
   resources :articles, agent: true  # in config/routes.rb: the actions programs may call
@@ -1722,7 +1722,6 @@ identical lib/tasks/user.rake (agent tokens)
 identical route /account/agent_tokens
 identical bin/missing1.rb (require "cybertrain/agent")
 identical bin/db.rb (require "cybertrain/agent")
-insert bin/gen.rb (require "cybertrain/generator/agent")
 manual  app/controllers/concerns/authentication.rb: there is no such file: add these lines where its code is (the diff is of the file as generate authentication writes it)
 --- a/app/controllers/concerns/authentication.rb
 +++ b/app/controllers/concerns/authentication.rb
@@ -1758,6 +1757,7 @@ manual  app/controllers/concerns/authentication.rb: there is no such file: add t
      nil
    end
  
+insert bin/gen.rb (require "cybertrain/generator/agent")
 
 next:
   resources :articles, agent: true  # in config/routes.rb: the actions programs may call
