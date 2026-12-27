@@ -61,6 +61,10 @@ jobs:
           ref: ${{ env.FRAMEWORK_REF }}
           path: CyberTrain
           persist-credentials: false
+      # script/test writes the fixture's models under Ruby.
+      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+        with:
+          ruby-version: "3.3"
       - name: Install the headers the tests compile against
         run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev zlib1g-dev libssl-dev
       - uses: ./.github/actions/setup-spinel

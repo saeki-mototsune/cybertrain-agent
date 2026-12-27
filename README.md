@@ -98,7 +98,9 @@ script/served-e2e                 # an application with tokens, built, served an
 ```
 
 They use a checkout of CyberTrain in `../CyberTrain`, or in `CYBERTRAIN_ROOT`,
-and `script/test` needs the Spinel release that checkout pins on `PATH`.
+and `script/test` needs Ruby and the Spinel release that checkout pins on
+`PATH`. The generated models of `test/fixtures/gen_agent` are not committed:
+`script/test` writes them with that checkout's gen.
 `spin test` does not run here: the tests need the framework, which this
 package does not depend on, so `script/test` runs them in a package that
 depends on both.

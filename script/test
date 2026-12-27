@@ -14,6 +14,11 @@
 # first in it, so it is what is tested even with a CyberTrain that still
 # holds these files (before 0.7.0).
 #
+# gen/models of test/fixtures/gen_agent is not in the repository: the
+# checkout's gen writes it there each time, under Ruby, in both modes, so the
+# tests run on the models an application would have. gen/agent.rb, which this
+# package writes, is, and test/gen_agent.rb compares it.
+#
 # test/generator/*.rb are script/generator-test's.
 set -eu
 
@@ -56,6 +61,23 @@ work="$root/build/workspace"
 rm -rf "$work"
 mkdir -p "$work"
 cp -Rp test "$work/test"
+
+# In a copy of its own: gen writes gen/agent.rb too, and the tests must get
+# the one in the repository.
+fixture=test/fixtures/gen_agent
+app="$root/build/gen_agent"
+rm -rf "$app" "$work/$fixture/gen/models"
+cp -Rp "$fixture" "$app"
+rm -rf "$app/gen"
+(cd "$app" && ruby -E UTF-8 -I "$root" -I "$framework" \
+  -r cybertrain/generator -r cybertrain/generator/agent -r ./config/routes -r ./db/schema \
+  -e 'exit(Cybertrain::Gen::Runner.run(".", ARGV))') > "$work/gen.log" 2>&1 || {
+  cat "$work/gen.log" >&2
+  echo "test: gen failed on $fixture with the CyberTrain in $framework" >&2
+  exit 1
+}
+mv "$app/gen/models" "$work/$fixture/gen/models"
+
 cat > "$work/spin.toml" <<TOML
 [package]
 name = "cybertrain-agent-tests"

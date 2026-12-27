@@ -8,8 +8,10 @@ require_relative "fixtures/gen_agent/db/schema"
 
 # gen/agent.rb (Gen::AgentEmitter): the whole file against the checked-in one
 # of test/fixtures/gen_agent, which test/agent_schema.rb compiles, and what
-# gen refuses. Runs on a copy of the fixture. Text only (no database):
-# CRuby-portable.
+# gen refuses. The fixture's gen/models is what script/test had gen write
+# under Ruby: the models the other tests compile are those gen writes here,
+# compiled, from the same app/. Runs on a copy of the fixture. Text only (no
+# database): CRuby-portable.
 
 FIXTURE = "test/fixtures/gen_agent"
 ROOT = Dir.mktmpdir("cybertrain-gen-agent")
