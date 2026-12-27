@@ -1,25 +1,29 @@
 #!/usr/bin/env bash
 # Drives an application with `cybertrain generate agent_tokens` from end to
-# end, served: a new app on a checkout of CyberTrain with a scaffold and
-# `generate authentication`, this package added by `spin add`, the
-# generator, `db migrate`, `build`, `spin run gen -- --check`, every test the
-# app has run by `cybertrain test --compiled`, then the built binary on a
-# free port. A user issues a token on the served page, a program uses it with
-# curl and the official MCP SDK's client does with its three protocol
-# versions (which needs Node.js 20 or later), and the app's commands list and
-# revoke it, and issue one. The first failure stops it with a non-zero status
-# and leaves the app's directory in place to look at. Where the MCP client
-# cannot run (not under CI, where that fails), the last line says it was
-# skipped.
+# end, served: a new app on a checkout of CyberTrain with a scaffold, the
+# package cybertrain-authentication and its `generate authentication`, this
+# package (`spin add` adds both), the generator, `db migrate`, `build`, `spin
+# run gen -- --check`, every test the app has run by `cybertrain test
+# --compiled`, then the built binary on a free port. A user issues a token on
+# the served page, a program uses it with curl and the official MCP SDK's
+# client does with its three protocol versions (which needs Node.js 20 or
+# later), and the app's commands list and revoke it, and issue one. The first
+# failure stops it with a non-zero status and leaves the app's directory in
+# place to look at. Where the MCP client cannot run (not under CI, where that
+# fails), the last line says it was skipped.
 #
 # This was CyberTrain's `script/auth-e2e agent-tokens` while it held the
-# agent access. The app, its build and its server are still made by that
-# checkout's script/e2e.d/lib.sh, auth.sh and auth_served.sh; what is this
-# package's is in e2e.d/ here.
+# agent access. The app, its build and its server are made by
+# cybertrain-authentication's script/e2e.d/auth.sh and auth_served.sh, on that
+# checkout's script/e2e.d/lib.sh; what is this package's is in e2e.d/ here.
 #
 # CYBERTRAIN_ROOT is the checkout, ../CyberTrain unless set. Its CLI is run
 # (`ruby -I`), or, with CYBERTRAIN_E2E_CLI=gem, the `cybertrain` on PATH. It
 # compiles the app and its tests, at the same time: minutes, not seconds.
+# CYBERTRAIN_AUTHENTICATION_ROOT is the checkout of cybertrain-authentication,
+# ../cybertrain-authentication unless set. A CyberTrain that still has a
+# `generate authentication` of its own (before 0.7.0) runs that one and not
+# the package's: the last line says which of the two wrote the app.
 #
 # usage: script/served-e2e
 # Some variables are set for, or read from, the checkout's files:
@@ -34,11 +38,18 @@ usage() {
 
 PACKAGE=$(cd "$(dirname "$0")/.." && pwd)
 framework=${CYBERTRAIN_ROOT:-$PACKAGE/../CyberTrain}
-if [ ! -f "$framework/script/e2e.d/auth_served.sh" ]; then
+if [ ! -f "$framework/script/e2e.d/lib.sh" ]; then
   echo "served-e2e: no checkout of CyberTrain in $framework: set CYBERTRAIN_ROOT to one" >&2
   exit 2
 fi
 framework=$(cd "$framework" && pwd)
+authentication=${CYBERTRAIN_AUTHENTICATION_ROOT:-$PACKAGE/../cybertrain-authentication}
+if [ ! -f "$authentication/script/e2e.d/auth_served.sh" ]; then
+  echo "served-e2e: no checkout of cybertrain-authentication in $authentication: set CYBERTRAIN_AUTHENTICATION_ROOT to one" >&2
+  exit 2
+fi
+# auth.sh and auth_served.sh read it: the checkout they are in.
+AUTH_ROOT=$(cd "$authentication" && pwd)
 
 # e2e_init sets ROOT, which everything from the checkout reads, to the
 # checkout lib.sh is in.
@@ -50,9 +61,9 @@ SECRET=served-e2e-secret-served-e2e-secret-served-e2e
 e2e_use_cli
 
 # shellcheck source=/dev/null
-. "$ROOT/script/e2e.d/auth.sh"
+. "$AUTH_ROOT/script/e2e.d/auth.sh"
 # shellcheck source=/dev/null
-. "$ROOT/script/e2e.d/auth_served.sh"
+. "$AUTH_ROOT/script/e2e.d/auth_served.sh"
 # shellcheck source=script/e2e.d/auth_agent_tokens.sh
 . "$PACKAGE/script/e2e.d/auth_agent_tokens.sh"
 # shellcheck source=script/e2e.d/mcp_client.sh
@@ -67,6 +78,7 @@ run_agent_tokens() {
   E2E_LEFT=$WORK
   SERVER_LOG=""
   served_generate
+  authentication_origin
   tokens_generate
   build_and_test
   served_start
@@ -85,4 +97,4 @@ VARIANT=agent-tokens
 e2e_scenario "$VARIANT"
 run_agent_tokens
 E2E_SCENARIO=""
-echo "served-e2e: PASS in ${SECONDS}s${MCP_CLIENT_SKIPPED:+, MCP client SKIPPED: $MCP_CLIENT_SKIPPED}"
+echo "served-e2e: PASS in ${SECONDS}s, generate authentication was $AUTHENTICATION${MCP_CLIENT_SKIPPED:+, MCP client SKIPPED: $MCP_CLIENT_SKIPPED}"
