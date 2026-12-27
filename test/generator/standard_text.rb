@@ -54,6 +54,18 @@ test "its diff has the lines, and the lines around them, of the generated file's
   end
 end
 
+# `git apply` puts a hunk that starts at line 1 at the start of a file and
+# nowhere else, where `patch` looks for its lines.
+test "no hunk of its diff starts at line 1" do
+  CASES.each do |one|
+    text = short(one)
+    diff = Cybertrain::CLI::LineDiff.unified(one[0], text, Cybertrain::CLI::AgentTokenEdits.edit(one[0], text))
+    starts = diff.scan(/^@@ -(\d+)/).flatten.map(&:to_i)
+    assert_equal [label(one), 2], [label(one), starts.size]
+    refute starts.include?(1), "#{label(one)}: #{starts}"
+  end
+end
+
 test "it is Ruby, and shorter than the file" do
   CASES.each do |one|
     RubyVM::InstructionSequence.compile(short(one))

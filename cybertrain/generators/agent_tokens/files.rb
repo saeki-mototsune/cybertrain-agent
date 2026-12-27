@@ -25,9 +25,10 @@
 # made once, so a second run changes nothing; a file that exists with other
 # content is left alone and its diff printed, or overwritten with --force.
 # app/models/user.rb and the Authentication concern need their lines: when
-# one is not there, or has no place for them, the diff of the file as
-# `generate authentication` writes it is printed (standard_text) and the
-# command exits with 1. The account page's link is left out with a note.
+# one is not there, or has no place for them, they are printed as a diff,
+# between lines of the file as `generate authentication` writes it
+# (standard_text), and the command exits with 1. The account page's link is
+# left out with a note.
 #
 # The texts are in CyberTrain's dictionaries (cybertrain/locales/*.yml).
 #
@@ -74,9 +75,11 @@ module Cybertrain
                "delete \"/account/agent_tokens/:id\", to: \"agent_tokens#destroy\", as: \"account_agent_token\"\n"
       AGENT_METHODS = %w[agent_request? agent_user_id].freeze
       BLOCKED_NOTE = "the place for these lines is gone: add them by hand " \
-                     "(the diff is of the file as generate authentication writes it)"
+                     "(the lines around them are as generate authentication writes them; " \
+                     "the line numbers are not your file's)"
       MISSING_NOTE = "there is no such file: add these lines where its code is " \
-                     "(the diff is of the file as generate authentication writes it)"
+                     "(the lines around them are as generate authentication writes them; " \
+                     "the line numbers are not your file's)"
 
       # What generate_agent_tokens did: `files` as `generate authentication`
       # reports it, and the paths of the edits it could not make (`blocked`,
@@ -283,6 +286,7 @@ module Cybertrain
 
       def self.standard_user_model(confirmable)
         return <<~'RUBY' if confirmable
+          # record is saved. `password=` and `authenticate` are what Rails'
           # `has_secure_password` would define, written out here so that you
           # can change them.
           class User
@@ -303,6 +307,7 @@ module Cybertrain
         RUBY
 
         <<~'RUBY'
+          # record is saved. `password=` and `authenticate` are what Rails'
           # `has_secure_password` would define, written out here so that you
           # can change them.
           class User
