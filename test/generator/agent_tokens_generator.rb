@@ -2,13 +2,15 @@ require "cybertrain/test"
 require "tmpdir"
 require "stringio"
 require "cybertrain/cli/generator_gems"
+require "cybertrain/generators/authentication_generator"
 require_relative "../../cybertrain/generators/agent_tokens_generator"
 
 # `cybertrain generate agent_tokens` as a command: the lines it adds to the
 # application's programs and to bin/gen.rb, what it prints, a second run and
 # its refusals. What it writes is cli_agent_tokens.rb's, beside this file.
-# script/generator-test runs both, with a checkout of CyberTrain on the load
-# path.
+# script/generator-test runs both, with checkouts of CyberTrain and of
+# cybertrain-authentication, whose generator writes the applications here, on
+# the load path.
 RUNTIME = "require \"cybertrain/agent\""
 EXTENSION = "require \"cybertrain/generator/agent\""
 USER = "app/models/user.rb"
@@ -76,7 +78,7 @@ def shop(database = "sqlite")
     root = File.join(File.realpath(dir), "shop")
     capture do
       Dir.chdir(dir) { Cybertrain::CLI::NewApp.create("shop", "{ path = \"../cybertrain\" }", database) }
-      Cybertrain::CLI::Authentication.generate(root)
+      Cybertrain::Generators::Authentication.generate(root)
     end
     yield Shop.new(root)
   end

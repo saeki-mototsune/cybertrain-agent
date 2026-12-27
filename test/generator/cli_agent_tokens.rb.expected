@@ -1291,7 +1291,7 @@ identical bin/db.rb (require "cybertrain/agent")
 manual  app/models/user.rb: the place for these lines is gone: add them by hand (the diff is of the file as generate authentication writes it)
 --- a/app/models/user.rb
 +++ b/app/models/user.rb
-@@ -10,6 +10,12 @@
+@@ -1,6 +1,12 @@
  # `has_secure_password` would define, written out here so that you
  # can change them.
  class User
@@ -1304,7 +1304,7 @@ manual  app/models/user.rb: the place for these lines is gone: add them by hand 
    MIN_PASSWORD_LENGTH = 8
  
    validates :email_address, presence: true
-@@ -269,6 +275,21 @@
+@@ -12,6 +18,21 @@
        attribute = I18n.human_attribute_name("user", :password)
        errors.add(:password_confirmation, I18n.error_message("user", :password_confirmation, :confirmation, { attribute: attribute }))
      end
@@ -1329,7 +1329,7 @@ manual  app/models/user.rb: the place for these lines is gone: add them by hand 
 manual  app/controllers/concerns/authentication.rb: the place for these lines is gone: add them by hand (the diff is of the file as generate authentication writes it)
 --- a/app/controllers/concerns/authentication.rb
 +++ b/app/controllers/concerns/authentication.rb
-@@ -35,6 +35,7 @@
+@@ -4,6 +4,7 @@
    def resume_session
      @current_session = nil
      @current_user = nil
@@ -1337,7 +1337,7 @@ manual  app/controllers/concerns/authentication.rb: the place for these lines is
      id = session[:session_id]
      return nil if id.nil? || id.empty? || id.size > 18
  
-@@ -67,6 +68,23 @@
+@@ -11,6 +12,23 @@
      found.update_columns(last_active_at: Time.current) if now - active >= 60
      @current_session = found
      @current_user = user
@@ -1551,7 +1551,7 @@ identical bin/db.rb (require "cybertrain/agent")
 manual  app/models/user.rb: there is no such file: add these lines where its code is (the diff is of the file as generate authentication writes it)
 --- a/app/models/user.rb
 +++ b/app/models/user.rb
-@@ -11,6 +11,12 @@
+@@ -1,6 +1,12 @@
  # `has_secure_password` would define, written out here so that you
  # can change them.
  class User
@@ -1564,7 +1564,7 @@ manual  app/models/user.rb: there is no such file: add these lines where its cod
    MIN_PASSWORD_LENGTH = 8
    # How long a confirmation link works: three days (--confirmable).
    CONFIRMATION_TOKEN_TTL = 3 * 24 * 3600
-@@ -371,6 +377,21 @@
+@@ -12,6 +18,21 @@
      elsif User.where(email_address: requested).where_sql("id != ?", [id]).exists?
        errors.add(:email_address, I18n.error_message("user", :email_address, :taken))
      end
@@ -1725,7 +1725,7 @@ identical bin/db.rb (require "cybertrain/agent")
 manual  app/controllers/concerns/authentication.rb: there is no such file: add these lines where its code is (the diff is of the file as generate authentication writes it)
 --- a/app/controllers/concerns/authentication.rb
 +++ b/app/controllers/concerns/authentication.rb
-@@ -35,6 +35,7 @@
+@@ -4,6 +4,7 @@
    def resume_session
      @current_session = nil
      @current_user = nil
@@ -1733,7 +1733,7 @@ manual  app/controllers/concerns/authentication.rb: there is no such file: add t
      id = session[:session_id]
      return nil if id.nil? || id.empty? || id.size > 18
  
-@@ -67,6 +68,23 @@
+@@ -11,6 +12,23 @@
      found.update_columns(last_active_at: Time.current) if now - active >= 60
      @current_session = found
      @current_user = user

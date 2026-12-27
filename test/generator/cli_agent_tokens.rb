@@ -2,14 +2,15 @@ require "tmpdir"
 require "cybertrain/cli/generator_gems"
 require "cybertrain/test"
 require "cybertrain/locales/bundled"
+require "cybertrain/generators/authentication_generator"
 require_relative "../../cybertrain/generators/agent_tokens_generator"
 require_relative "../support/file_tree"
 
-# `cybertrain generate agent_tokens` on the trees `generate authentication`
-# writes in each of its modes: the files, the lines it adds to the
-# authentication's, that a second run of either generator changes nothing,
-# and what it does where a line has no place. What the generated
-# application does is script/served-e2e's.
+# `cybertrain generate agent_tokens` on the trees `generate authentication`,
+# the package cybertrain-authentication's, writes in each of its modes: the
+# files, the lines it adds to the authentication's, that a second run of either
+# generator changes nothing, and what it does where a line has no place. What
+# the generated application does is script/served-e2e's.
 TMP = Dir.mktmpdir("cybertrain-cli-agent-tokens")
 Dir.chdir(TMP)
 
@@ -48,7 +49,7 @@ end
 # An application with authentication in one of its modes.
 def authenticated_app(name, invite_only, confirmable, database = "sqlite")
   Cybertrain::CLI::NewApp.create(name, "{ path = \"../cybertrain\" }", database)
-  Cybertrain::CLI::Authentication.generate(name, invite_only, confirmable)
+  Cybertrain::Generators::Authentication.generate(name, invite_only, confirmable)
   nil
 end
 
@@ -149,7 +150,7 @@ test "a second run, and generate authentication again, change nothing in any mod
     assert_equal [], again.files.manual
     assert before == tree_text(name), "#{name}: agent_tokens"
     [false, true].each do |force|
-      auth = Cybertrain::CLI::Authentication.generate_with_result(name, invite_only, confirmable, force)
+      auth = Cybertrain::Generators::Authentication.generate_with_result(name, invite_only, confirmable, force)
       assert_equal [], auth.manual
       assert_equal [], auth.forced
       assert before == tree_text(name), "#{name}: authentication, force #{force}"
@@ -162,7 +163,7 @@ test "generate authentication --force puts an edited file back with the lines" d
   generate("forced")
   whole = read("forced/#{CONCERN}")
   File.write("forced/#{CONCERN}", "# edited\n#{whole}")
-  Cybertrain::CLI::Authentication.generate_with_result("forced", false, false, true)
+  Cybertrain::Generators::Authentication.generate_with_result("forced", false, false, true)
   assert_equal whole, read("forced/#{CONCERN}")
 end
 
@@ -245,7 +246,7 @@ end
 
 test "lines go into the module, class and method they belong to, wherever else their text is" do
   edits = Cybertrain::CLI::AgentTokenEdits
-  source = Cybertrain::CLI::Authentication.authentication_concern("shop", false)
+  source = Cybertrain::Generators::Authentication.authentication_concern("shop", false)
   # Another module with a resume_session and a resume_agent, and another
   # method of the concern with the hook's line.
   other = "module Kiosk\n  def resume_session\n    @current_user = nil\n    nil\n  end\n\n  def resume_agent\n    nil\n  end\nend\n\n"
@@ -342,7 +343,7 @@ test "an application on MySQL gets the same files" do
   authenticated_app("fleet", false, false, "mysql")
   assert_equal [], generate("fleet").blocked
   before = tree_text("fleet")
-  Cybertrain::CLI::Authentication.generate_with_result("fleet", false, false, true)
+  Cybertrain::Generators::Authentication.generate_with_result("fleet", false, false, true)
   assert before == tree_text("fleet")
 end
 
