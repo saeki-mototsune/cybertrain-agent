@@ -25,9 +25,10 @@
 # made once, so a second run changes nothing; a file that exists with other
 # content is left alone and its diff printed, or overwritten with --force.
 # app/models/user.rb and the Authentication concern need their lines: when
-# one is not there, or has no place for them, the diff of the file as
-# `generate authentication` writes it is printed and the command exits with
-# 1. The account page's link is left out with a note.
+# one is not there, or has no place for them, they are printed as a diff,
+# between lines of the file as `generate authentication` writes it
+# (standard_text), and the command exits with 1. The account page's link is
+# left out with a note.
 #
 # The texts are in CyberTrain's dictionaries (cybertrain/locales/*.yml).
 #
@@ -37,20 +38,17 @@
 #   CLI::AgentTokenEdits   the lines, and the files that get them; `generate
 #                          authentication --force` keeps them with it
 #   CLI::Authentication    GenerateResult, record_file, record_migration,
-#                          manual_change, included?, INCLUDE_LINE,
-#                          authentication_concern, user_model
+#                          manual_change, included?, INCLUDE_LINE
 #   CLI::Scaffold          require_routes!, migration_file, DRAW_LINE
 #   CLI::Templates         add_requires
 #   CLI::Build.app_name, CLI::LineDiff.as_utf8, CLI::InvalidArgument,
 #   CLI::SourceEdit        insert_after_line, indent
-#   Gen::Dialect           in_source
 require "cybertrain/cli/templates"
 require "cybertrain/cli/scaffold"
 require "cybertrain/cli/build"
 require "cybertrain/cli/line_diff"
 require "cybertrain/cli/authentication"
 require "cybertrain/cli/agent_token_edits"
-require "cybertrain/generator/dialect"
 require_relative "tests"
 
 module Cybertrain
@@ -77,9 +75,11 @@ module Cybertrain
                "delete \"/account/agent_tokens/:id\", to: \"agent_tokens#destroy\", as: \"account_agent_token\"\n"
       AGENT_METHODS = %w[agent_request? agent_user_id].freeze
       BLOCKED_NOTE = "the place for these lines is gone: add them by hand " \
-                     "(the diff is of the file as generate authentication writes it)"
+                     "(the lines around them are as generate authentication writes them; " \
+                     "the line numbers are not your file's)"
       MISSING_NOTE = "there is no such file: add these lines where its code is " \
-                     "(the diff is of the file as generate authentication writes it)"
+                     "(the lines around them are as generate authentication writes them; " \
+                     "the line numbers are not your file's)"
 
       # What generate_agent_tokens did: `files` as `generate authentication`
       # reports it, and the paths of the edits it could not make (`blocked`,
@@ -129,7 +129,7 @@ module Cybertrain
           ["test/tasks/agent_token_test.rb", tasks_test]
         ]
         files.each { |file| CLI::Authentication.record_file(outcome.files, root, file[0], file[1], force) }
-        CLI::AgentTokenEdits::EDITED_FILES.each { |path| edit_file(outcome, root, path, app, confirmable) }
+        CLI::AgentTokenEdits::EDITED_FILES.each { |path| edit_file(outcome, root, path, confirmable) }
         add_routes(routes_path)
         CLI::Templates.add_requires(root, [REQUIRE])
         outcome
@@ -208,7 +208,7 @@ module Cybertrain
       end
 
       # AgentTokenEdits' lines in the application's file, once.
-      def self.edit_file(outcome, root, path, app, confirmable)
+      def self.edit_file(outcome, root, path, confirmable)
         full = File.join(root, path)
         there = File.exist?(full)
         source = there ? CLI::LineDiff.as_utf8(File.read(full)) : ""
@@ -220,7 +220,7 @@ module Cybertrain
           puts "insert #{path} (agent tokens)"
         elsif CLI::AgentTokenEdits::REQUIRED_FILES.include?(path)
           puts "manual  #{path} (diff below)"
-          standard = standard_text(root, path, app, confirmable)
+          standard = standard_text(path, confirmable)
           wanted = CLI::AgentTokenEdits.edit(path, standard)
           note = there ? BLOCKED_NOTE : MISSING_NOTE
           outcome.files.manual << CLI::Authentication.manual_change(path, standard, wanted, note)
@@ -232,14 +232,100 @@ module Cybertrain
         nil
       end
 
-      # The file as `generate authentication` writes it for this application,
-      # which a diff is made of when the application's own has no place for
-      # the lines.
-      def self.standard_text(root, path, app, confirmable)
-        return CLI::Authentication.authentication_concern(app, confirmable) if path == CLI::AgentTokenEdits::CONCERN
+      # What a diff is made of when the application's own file has no place for
+      # the lines: of the file as `generate authentication` writes it, the lines
+      # around each place an edit goes to, enough of them that the diff shows
+      # what one of the whole file would, but for the line numbers. The whole
+      # file is the package cybertrain-authentication's, which an application
+      # need not have; test/generator/standard_text.rb holds these to it.
+      def self.standard_text(path, confirmable)
+        path == CLI::AgentTokenEdits::CONCERN ? standard_concern(confirmable) : standard_user_model(confirmable)
+      end
 
-        adapter = Gen::Dialect.in_source(File.read(File.join(root, "bin/#{app}.rb")))
-        CLI::Authentication.user_model(app, confirmable, adapter)
+      # AgentTokenEdits.edit reads `confirmed?` in the text to know that
+      # resume_agent refuses a user whose address is not confirmed, so
+      # --confirmable's text has the method that asks.
+      def self.standard_concern(confirmable)
+        rest = if confirmable
+                 <<~'RUBY'
+                   def start_new_session_for(user, remember: false)
+                     unless user.confirmed?
+                       return nil
+                     end
+                     nil
+                   end
+                 RUBY
+               else
+                 <<~'RUBY'
+                   def require_authentication
+                     return nil if authenticated?
+                     nil
+                   end
+                 RUBY
+               end
+        text = <<~'RUBY'
+          module Authentication
+            private
+
+            def resume_session
+              @current_session = nil
+              @current_user = nil
+              id = session[:session_id]
+              return nil if id.nil? || id.empty? || id.size > 18
+
+              found = Session.find_by(id: id.to_i)
+              found.update_columns(last_active_at: Time.current) if now - active >= 60
+              @current_session = found
+              @current_user = user
+              nil
+            end
+
+        RUBY
+        "#{text}#{CLI::SourceEdit.indent(rest)}end\n"
+      end
+
+      def self.standard_user_model(confirmable)
+        return <<~'RUBY' if confirmable
+          # record is saved. `password=` and `authenticate` are what Rails'
+          # `has_secure_password` would define, written out here so that you
+          # can change them.
+          class User
+            MIN_PASSWORD_LENGTH = 8
+            # How long a confirmation link works: three days (--confirmable).
+            CONFIRMATION_TOKEN_TTL = 3 * 24 * 3600
+
+            def validate_unconfirmed_email
+              requested = @requested_email
+              if requested.empty?
+                errors.add(:email_address, I18n.error_message("user", :email_address, :blank))
+              elsif User.where(email_address: requested).where_sql("id != ?", [id]).exists?
+                errors.add(:email_address, I18n.error_message("user", :email_address, :taken))
+              end
+              nil
+            end
+          end
+        RUBY
+
+        <<~'RUBY'
+          # record is saved. `password=` and `authenticate` are what Rails'
+          # `has_secure_password` would define, written out here so that you
+          # can change them.
+          class User
+            MIN_PASSWORD_LENGTH = 8
+
+            validates :email_address, presence: true
+
+            def validate_password
+              given = password
+              confirmation = @password_confirmation
+              if !confirmation.nil? && confirmation != given
+                attribute = I18n.human_attribute_name("user", :password)
+                errors.add(:password_confirmation, I18n.error_message("user", :password_confirmation, :confirmation, { attribute: attribute }))
+              end
+              nil
+            end
+          end
+        RUBY
       end
 
       # The page's routes, once: right after the draw line, where no block or

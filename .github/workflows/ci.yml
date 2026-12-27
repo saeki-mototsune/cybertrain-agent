@@ -18,10 +18,9 @@ permissions:
   contents: read
 
 env:
-  # CyberTrain's branch that takes the agent access out, until it is merged;
-  # then main, which the weekly run tries already.
-  FRAMEWORK_REF: ${{ inputs.framework_ref || (github.event_name == 'schedule' && 'main' || 'claude/project-thread-lwg2vh') }}
+  FRAMEWORK_REF: ${{ inputs.framework_ref || 'main' }}
   CYBERTRAIN_ROOT: CyberTrain
+  CYBERTRAIN_AUTHENTICATION_ROOT: cybertrain-authentication
 
 jobs:
   # What runs under Ruby alone: the generator's tests, and the runtime's and
@@ -39,6 +38,11 @@ jobs:
           repository: saeki-mototsune/CyberTrain
           ref: ${{ env.FRAMEWORK_REF }}
           path: CyberTrain
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: saeki-mototsune/cybertrain-authentication
+          path: cybertrain-authentication
           persist-credentials: false
       - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
         with:
@@ -87,6 +91,11 @@ jobs:
           repository: saeki-mototsune/CyberTrain
           ref: ${{ env.FRAMEWORK_REF }}
           path: CyberTrain
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: saeki-mototsune/cybertrain-authentication
+          path: cybertrain-authentication
           persist-credentials: false
       - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
         with:

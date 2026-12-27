@@ -1,4 +1,5 @@
-# script/served-e2e's scenario, sourced after CyberTrain's auth_served.sh:
+# script/served-e2e's scenario, sourced after cybertrain-authentication's
+# auth_served.sh, whose app it takes:
 # this package added to the served scenarios' app and `generate agent_tokens`
 # over it, then its page, a program's requests with the token it shows, an MCP
 # client's (mcp_client.sh), and its commands on the served binary. The
@@ -8,6 +9,22 @@
 # $base and $jar are run_agent_tokens's and auth_served.sh's, which shellcheck
 # does not see from here.
 # shellcheck shell=bash disable=SC2154
+
+# Sets AUTHENTICATION: whose `generate authentication` the app was made with,
+# the package's, or CyberTrain's own, which goes before a package's. What
+# `generate --help` says of the package's tells them apart.
+authentication_origin() {
+  local listed
+  cybertrain generate --help > generators.log 2>&1 || { cat generators.log >&2; fail "generate --help"; }
+  listed=$(grep '^  authentication  *cybertrain-authentication ' generators.log) ||
+    { cat generators.log >&2; fail "generate --help does not list cybertrain-authentication's generator"; }
+  rm generators.log
+  case "$listed" in
+    *"not used"*) AUTHENTICATION="CYBERTRAIN'S OWN, not cybertrain-authentication's" ;;
+    *) AUTHENTICATION="cybertrain-authentication's" ;;
+  esac
+  step "generate authentication was $AUTHENTICATION"
+}
 
 # The package added as a path dependency (its directory is $PACKAGE), then the
 # second generator, whose second run and whose `generate authentication` again

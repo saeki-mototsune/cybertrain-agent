@@ -8,12 +8,15 @@ and an OpenAPI document describes what may be called. It is a spin package,
 compiled into the application that depends on it.
 
 ```sh
-cybertrain spin add cybertrain-agent --git https://github.com/saeki-mototsune/cybertrain-agent --ref v0.1.0
+cybertrain spin add cybertrain-agent --git https://github.com/saeki-mototsune/cybertrain-agent --ref v0.1.1
 cybertrain generate agent_tokens
 ```
 
 It needs CyberTrain 0.7.0 or newer, and an application with `cybertrain
-generate authentication`. No older release has agent access.
+generate authentication`, a generator of the package
+[cybertrain-authentication](https://github.com/saeki-mototsune/cybertrain-authentication).
+An application that has its authentication already does not need that package.
+No older release of CyberTrain has agent access.
 
 `cybertrain generate agent_tokens` writes the tables, the models, the page
 `/account/agent_tokens`, the tasks `agent_token:issue`, `:list`, `:revoke` and
@@ -33,7 +36,8 @@ already as it is:
 A file you edited is left alone and its diff printed, unless you give
 `--force`. When the concern or the `User` model has no place for its lines,
 the command prints them and exits with 1: add them by hand, since without them
-programs are refused, or tokens outlive a password.
+programs are refused, or tokens outlive a password. Go by the lines around
+each change: the line numbers are not your file's.
 
 The require lines are needed beside `require "cybertrain"` and
 `require "cybertrain/mysql"` too: they load the framework's own subsystems,
@@ -105,10 +109,16 @@ and `script/test` needs Ruby and the Spinel release that checkout pins on
 package does not depend on, so `script/test` runs them in a package that
 depends on both.
 
+`script/generator-test` and `script/served-e2e` start from an application with
+`generate authentication`, and use a checkout of cybertrain-authentication in
+`../cybertrain-authentication`, or in `CYBERTRAIN_AUTHENTICATION_ROOT`. A
+CyberTrain that still has that generator itself runs its own in
+`script/served-e2e`, whose last line says which one ran.
+
 `script/served-e2e` also needs Node.js 20 or later, for the official MCP SDK's
 client; without it that check is skipped and said so, except under CI. CI
-(`.github/workflows/ci.yml`) runs all of the above on the CyberTrain branch or
-release `FRAMEWORK_REF` names, and once a week on CyberTrain's main.
+(`.github/workflows/ci.yml`) runs all of the above on CyberTrain's main, also
+once a week, or on the branch or release given when it is started by hand.
 
 ## License
 

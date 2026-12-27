@@ -6,7 +6,10 @@
 #   script/generator-test              every one
 #   script/generator-test NAME...      these ones
 #
-# CYBERTRAIN_ROOT is a checkout of CyberTrain, ../CyberTrain unless set.
+# CYBERTRAIN_ROOT is a checkout of CyberTrain, ../CyberTrain unless set, and
+# CYBERTRAIN_AUTHENTICATION_ROOT one of cybertrain-authentication,
+# ../cybertrain-authentication unless set: `generate authentication` makes the
+# applications the tests start from.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 framework=${CYBERTRAIN_ROOT:-$root/../CyberTrain}
@@ -15,6 +18,12 @@ if [ ! -f "$framework/script/spinel_http_path.rb" ]; then
   exit 2
 fi
 framework=$(cd "$framework" && pwd)
+authentication=${CYBERTRAIN_AUTHENTICATION_ROOT:-$root/../cybertrain-authentication}
+if [ ! -f "$authentication/cybertrain/generators/authentication_generator.rb" ]; then
+  echo "generator-test: no checkout of cybertrain-authentication in $authentication: set CYBERTRAIN_AUTHENTICATION_ROOT to one" >&2
+  exit 2
+fi
+authentication=$(cd "$authentication" && pwd)
 http=$(ruby "$framework/script/spinel_http_path.rb")
 telemetry=$(ruby "$framework/script/spin_package_path.rb" spinel-telemetry)
 if [ "$#" -eq 0 ]; then
@@ -33,7 +42,7 @@ for name in "$@"; do
   fi
   echo "== $name.rb"
   ran=0
-  ruby -E UTF-8 -I "$root" -I "$framework" -I "$http" -I "$telemetry" "$file" > "$name.out" 2>&1 || ran=$?
+  ruby -E UTF-8 -I "$root" -I "$authentication" -I "$framework" -I "$http" -I "$telemetry" "$file" > "$name.out" 2>&1 || ran=$?
   if [ -f "$file.expected" ]; then
     diff "$file.expected" "$name.out" || ran=1
     tail -n 1 "$name.out"
