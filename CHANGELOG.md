@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.1.1 (not released)
+## 0.1.2 (not released)
+
+- The diff that `generate agent_tokens` prints when the `Authentication`
+  concern has no place for its lines shows them among the lines that
+  cybertrain-authentication 0.1.1 writes (`id = session[:session_id].to_s`).
+
+## 0.1.1 (2026-12-27)
 
 - `cybertrain generate agent_tokens` needs nothing of `cybertrain generate
   authentication`, which CyberTrain moves to the package
