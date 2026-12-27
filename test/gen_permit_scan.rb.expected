@@ -14,6 +14,8 @@ ok   another receiver, permit!, expect of anything but one list and a require al
 ok   a permit that a condition may skip is refused
 ok   two different permits are refused, the same one twice is not
 ok   a permit a before_action reads for the action is refused, unless it is the action's own
+ok   a permit in a callback's closure is refused at its line in app/, and one after closures is read at its own
+ok   a permit in a closure of a concern, or in a method it calls, is refused at its line
 ok   a callback a parent declares counts, and one the class skips does not
 ok   query names are the literal params[:x] of the action, in order, each once
 ok   the example applications' controllers
@@ -32,4 +34,4 @@ ok   a callback that hands params on whole is refused for create and update with
 ok   send and alias_method with Strings are refused as with Symbols
 ok   a value read by its key is no longer the permitted attributes
 ok   a method that takes names from a permitted nested level is refused, one on a scalar or a list is not
-34 tests, 214 assertions, 0 failures
+36 tests, 221 assertions, 0 failures

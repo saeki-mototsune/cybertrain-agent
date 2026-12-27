@@ -381,6 +381,90 @@ ok   a one-record association is left out of an update that could only replace i
 app/controllers/tickets_controller.rb:17: permit is given a splat (*names); gen reads literal names, key: [] and key: [...]
 app/controllers/tickets_controller.rb:17: update of TicketsController permits :id, which /tickets/:id takes from the path; a tool (agent:) has one argument of a name, so leave it out of the permit
 ok   a permit gen cannot make a tool from is one line, exit 1 and nothing written
+identical gen/routes.rb
+identical gen/assets.rb
+identical gen/locales.rb
+identical gen/controllers.rb
+identical gen/concerns.rb
+identical gen/views.rb
+identical gen/helpers.rb
+identical gen/components.rb
+identical gen/jobs.rb
+wrote gen/agent.rb
+identical gen/models/article.rb
+identical gen/models/badge.rb
+identical gen/models/comment.rb
+identical gen/models/event.rb
+identical gen/models/memo.rb
+identical gen/models/parcel.rb
+identical gen/models/receipt.rb
+identical gen/models/slot.rb
+identical gen/models/tagging.rb
+identical gen/models/tag.rb
+identical gen/models/ticket.rb
+identical gen/models/venue.rb
+identical gen/models/visit.rb
+identical gen/console.rb
+identical gen/public.rb
+identical gen/app.rb
+app/controllers/tickets_controller.rb:2: create of TicketsController has another permit at app/controllers/tickets_controller.rb:18, and the two differ; gen reads one list an action
+identical gen/routes.rb
+identical gen/assets.rb
+identical gen/locales.rb
+wrote gen/controllers.rb
+identical gen/concerns.rb
+identical gen/views.rb
+identical gen/helpers.rb
+identical gen/components.rb
+identical gen/jobs.rb
+wrote gen/lifted/controllers/tickets_controller.rb
+identical gen/agent.rb
+identical gen/models/article.rb
+identical gen/models/badge.rb
+identical gen/models/comment.rb
+identical gen/models/event.rb
+identical gen/models/memo.rb
+identical gen/models/parcel.rb
+identical gen/models/receipt.rb
+identical gen/models/slot.rb
+identical gen/models/tagging.rb
+identical gen/models/tag.rb
+identical gen/models/ticket.rb
+identical gen/models/venue.rb
+identical gen/models/visit.rb
+identical gen/console.rb
+identical gen/public.rb
+wrote gen/app.rb
+removed gen/lifted/controllers/tickets_controller.rb
+removed gen/lifted/controllers/
+removed gen/lifted/
+identical gen/routes.rb
+identical gen/assets.rb
+identical gen/locales.rb
+wrote gen/controllers.rb
+identical gen/concerns.rb
+identical gen/views.rb
+identical gen/helpers.rb
+identical gen/components.rb
+identical gen/jobs.rb
+identical gen/agent.rb
+identical gen/models/article.rb
+identical gen/models/badge.rb
+identical gen/models/comment.rb
+identical gen/models/event.rb
+identical gen/models/memo.rb
+identical gen/models/parcel.rb
+identical gen/models/receipt.rb
+identical gen/models/slot.rb
+identical gen/models/tagging.rb
+identical gen/models/tag.rb
+identical gen/models/ticket.rb
+identical gen/models/venue.rb
+identical gen/models/visit.rb
+identical gen/console.rb
+identical gen/public.rb
+wrote gen/app.rb
+ok   a controller with a closure in its declarations has its tools, and its permits are read before the copy is written
 ok   a key no model has gives strings without a model
 wrote gen/routes.rb
 identical gen/assets.rb
@@ -396,4 +480,4 @@ wrote gen/console.rb
 identical gen/public.rb
 identical gen/app.rb
 ok   an application without a schema has tools of strings
-14 tests, 81 assertions, 0 failures
+15 tests, 90 assertions, 0 failures

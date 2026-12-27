@@ -279,6 +279,28 @@ test "a permit gen cannot make a tool from is one line, exit 1 and nothing writt
   File.delete("#{ROOT}/gen/mailers.rb")
 end
 
+test "a controller with a closure in its declarations has its tools, and its permits are read before the copy is written" do
+  path = "#{ROOT}/app/controllers/tickets_controller.rb"
+  copy = "#{ROOT}/gen/lifted/controllers/tickets_controller.rb"
+  source = File.read(path)
+  Cybertrain::Routes.reset!
+  Cybertrain::Routes.draw { resources :tickets, only: [:create, :update], agent: true }
+  assert_equal 0, run_gen
+  before = generated("agent.rb")
+  first = source.lines[0].to_s
+  File.write(path, source.sub(first, "#{first}  before_action -> { params.permit(:token) }, only: :create\n"))
+  assert_equal 1, run_gen
+  assert !File.exist?(copy)
+  File.write(path, source.sub(first, "#{first}  before_action -> { @seen = true }, only: :create\n"))
+  assert_equal 0, run_gen
+  assert File.exist?(copy)
+  assert_equal before, generated("agent.rb")
+  assert_includes generated("app.rb"), "require_relative \"lifted/controllers/tickets_controller\"\n"
+  File.write(path, source)
+  assert_equal 0, run_gen
+  assert !File.exist?(copy)
+end
+
 test "a key no model has gives strings without a model" do
   Cybertrain::Routes.reset!
   Cybertrain::Routes.draw { resources :items, only: [:create], agent: true }

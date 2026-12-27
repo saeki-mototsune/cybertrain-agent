@@ -282,6 +282,37 @@ test "a permit a before_action reads for the action is refused, unless it is the
                permits_refusal(posts_dir("  before_action { |c| @a = c.id; params.permit(:a) }#{tail}"), "PostsController", "update")
 end
 
+# The file gen loads in place of one with closures (CyberTrain's
+# Gen::LiftedFiles) has their methods below the class's own lines: a permit
+# there is named by the closure's line in app/, and those after a closure
+# keep theirs.
+test "a permit in a callback's closure is refused at its line in app/, and one after closures is read at its own" do
+  refused = "reads this permit in a callback"
+  tail = "\n\n  def create = Post.create(post_params)\n  def update = head(:ok)\n  def post_params = params.permit(:title)"
+  lambda_before = "  before_action -> { @token = 1 }, only: :show\n  before_action -> { params.permit(:a) }, only: :update"
+  assert_includes permits_refusal(posts_dir(lambda_before + tail), "PostsController", "update"),
+                  "app/controllers/posts_controller.rb:3: update of PostsController #{refused}"
+  assert_equal ": title @app/controllers/posts_controller.rb:7", permits_read(posts_dir(lambda_before + tail), "PostsController", "create")
+  around = "  around_action only: :update do |controller, action|\n    params.permit(:a)\n    action.call\n  end"
+  assert_includes permits_refusal(posts_dir(around + tail), "PostsController", "update"),
+                  "app/controllers/posts_controller.rb:3: update of PostsController #{refused}"
+  assert_equal ": title @app/controllers/posts_controller.rb:9", permits_read(posts_dir(around + tail), "PostsController", "create")
+end
+
+test "a permit in a closure of a concern, or in a method it calls, is refused at its line" do
+  dir = permits_dir({
+    "concerns/gate.rb" => "module Gate\n  extend ActiveSupport::Concern\n\n  included do\n" \
+                          "    before_action -> { params.permit(:token) }, only: [:create]\n" \
+                          "    before_action(only: :update) { read_token }\n  end\n\n" \
+                          "  def read_token = params.permit(:token)\nend\n",
+    "posts_controller.rb" => "class PostsController < ApplicationController\n  include Gate\n\n" \
+                             "  def create = 1\n  def update = 1\n  def show = 1\nend\n"
+  })
+  assert_includes permits_refusal(dir, "PostsController", "create"), "app/controllers/concerns/gate.rb:5: create of PostsController"
+  assert_includes permits_refusal(dir, "PostsController", "update"), "app/controllers/concerns/gate.rb:9: update of PostsController"
+  assert_equal ":  @app/controllers/posts_controller.rb:6", permits_read(dir, "PostsController", "show")
+end
+
 test "a callback a parent declares counts, and one the class skips does not" do
   dir = permits_dir({
     "application_controller.rb" => "class ApplicationController < Cybertrain::Controller\n  before_action :check\n\n" \
@@ -303,8 +334,8 @@ end
 
 test "the example applications' controllers" do
   blog = "test/fixtures/examples/blog/app/controllers"
-  assert_equal "article: title body @app/controllers/articles_controller.rb:113", permits_read(blog, "ArticlesController", "create")
-  assert_equal "article: title body @app/controllers/articles_controller.rb:113", permits_read(blog, "ArticlesController", "update")
+  assert_equal "article: title body @app/controllers/articles_controller.rb:112", permits_read(blog, "ArticlesController", "create")
+  assert_equal "article: title body @app/controllers/articles_controller.rb:112", permits_read(blog, "ArticlesController", "update")
   assert_equal ["from", "to", "order"], permits_queries(blog, "ArticlesController", "index")
   assert_equal "comment: commenter body @app/controllers/comments_controller.rb:58", permits_read(blog, "CommentsController", "create")
   assert_equal ":  @app/controllers/comments_controller.rb:39", permits_read(blog, "CommentsController", "destroy")
