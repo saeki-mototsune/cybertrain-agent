@@ -13,8 +13,7 @@ cybertrain generate agent_tokens
 ```
 
 It needs CyberTrain 0.7.0 or newer, and an application with `cybertrain
-generate authentication`. Older releases hold these files themselves and need
-no package.
+generate authentication`. No older release has agent access.
 
 `cybertrain generate agent_tokens` writes the tables, the models, the page
 `/account/agent_tokens`, the tasks `agent_token:issue`, `:list`, `:revoke` and
