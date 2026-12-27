@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (not released)
+## 0.1.0 (2026-12-27)
 
 - Agent access, which was in CyberTrain's `main` before 0.7.0 and in none of
   its releases: tokens, REST, MCP, the OpenAPI document and the log of calls,
