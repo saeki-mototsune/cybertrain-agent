@@ -59,10 +59,28 @@ test "the catalog names the subsystems the package's files require" do
   assert_equal (optional + optional.flat_map { |name| loaded_by(name) }).uniq.sort, loaded_by("agent").sort
 end
 
+# Whether the release a catalog row names may stand beside spin.toml's
+# version. The catalog may be behind: a version is bumped here before there is
+# a release for CyberTrain to name. It may not be ahead.
+def release_not_newer?(ref, version)
+  ref.match?(/\Av\d+\.\d+\.\d+\z/) && Gem::Version.new(ref.delete_prefix("v")) <= Gem::Version.new(version)
+end
+
+test "a release of the catalog newer than spin.toml's version does not pass" do
+  assert release_not_newer?("v0.1.0", "0.1.0")
+  assert release_not_newer?("v0.1.0", "0.2.0")
+  assert release_not_newer?("v0.9.0", "0.10.0")
+  assert !release_not_newer?("v0.1.1", "0.1.0")
+  assert !release_not_newer?("v0.10.0", "0.9.0")
+  assert !release_not_newer?("v1.0.0", "0.9.9")
+  assert !release_not_newer?("main", "0.1.0")
+end
+
 test "the catalog has the package's release, its line for gen and its generator" do
   version = File.read(File.join(ROOT, "spin.toml"))[/^version = "([^"]+)"/, 1]
   row = Catalog::PACKAGES.find { |one| one[0] == PACKAGE }
-  assert_equal [PACKAGE, "https://github.com/saeki-mototsune/cybertrain-agent", "v#{version}"], row
+  assert_equal [PACKAGE, "https://github.com/saeki-mototsune/cybertrain-agent"], row[0, 2]
+  assert release_not_newer?(row[2], version), "the catalog names #{row[2]}, spin.toml has #{version}"
   lines = Catalog::GEN_LINES.select { |one| one[0] == "agent" }.map { |one| one[1] }
   assert_equal [Cybertrain::Generators::AgentTokensGenerator::EXTENSION], lines
   assert File.file?(File.join(ROOT, "#{lines[0]}.rb"))

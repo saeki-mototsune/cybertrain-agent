@@ -7,12 +7,15 @@
 # `mcp_client_check URL TOKEN PLAN` (client.mjs says what a PLAN is). The
 # packages go into a scratch directory, never into the checkout, and none of
 # their scripts run. A machine without Node skips the check and says so; CI
-# has to have it.
+# has to have it. A skip leaves why in MCP_CLIENT_SKIPPED, for the caller's
+# last line.
+MCP_CLIENT_SKIPPED=""
 mcp_client_check() {
   local dir rc=0
   if ! mcp_client_node; then
     [ -z "${CI:-}" ] || fail "no Node.js 20 or later with npm, which the MCP client needs"
-    step "SKIPPED: the MCP client needs Node.js 20 or later with npm"
+    MCP_CLIENT_SKIPPED="the MCP client needs Node.js 20 or later with npm"
+    step "SKIPPED: $MCP_CLIENT_SKIPPED"
     return 0
   fi
   dir=$(e2e_workdir mcp-client)

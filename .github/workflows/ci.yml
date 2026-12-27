@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: "0 18 * * 0"
   workflow_dispatch:
+    inputs:
+      framework_ref:
+        description: "CyberTrain's branch, tag or commit to run on (empty: the default)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -15,7 +20,7 @@ permissions:
 env:
   # CyberTrain's branch that takes the agent access out, until it is merged;
   # then main, which the weekly run tries already.
-  FRAMEWORK_REF: ${{ github.event_name == 'schedule' && 'main' || 'claude/project-thread-lwg2vh' }}
+  FRAMEWORK_REF: ${{ inputs.framework_ref || (github.event_name == 'schedule' && 'main' || 'claude/project-thread-lwg2vh') }}
   CYBERTRAIN_ROOT: CyberTrain
 
 jobs:

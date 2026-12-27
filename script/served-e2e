@@ -8,7 +8,9 @@
 # curl and the official MCP SDK's client does with its three protocol
 # versions (which needs Node.js 20 or later), and the app's commands list and
 # revoke it, and issue one. The first failure stops it with a non-zero status
-# and leaves the app's directory in place to look at.
+# and leaves the app's directory in place to look at. Where the MCP client
+# cannot run (not under CI, where that fails), the last line says it was
+# skipped.
 #
 # This was CyberTrain's `script/auth-e2e agent-tokens` while it held the
 # agent access. The app, its build and its server are still made by that
@@ -83,4 +85,4 @@ VARIANT=agent-tokens
 e2e_scenario "$VARIANT"
 run_agent_tokens
 E2E_SCENARIO=""
-echo "served-e2e: PASS in ${SECONDS}s"
+echo "served-e2e: PASS in ${SECONDS}s${MCP_CLIENT_SKIPPED:+, MCP client SKIPPED: $MCP_CLIENT_SKIPPED}"
