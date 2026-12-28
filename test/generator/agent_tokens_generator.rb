@@ -199,7 +199,7 @@ end
 
 test "a line without its place fails the command after the rest is written" do
   shop do |app|
-    model = app.read(USER).sub("class User\n", "class Person\n")
+    model = app.read(USER).sub("class User <", "class Person <")
     app.put(USER, model)
     status, out = app.command
     assert_equal 1, status
@@ -215,7 +215,7 @@ end
 # must not take them with it.
 test "the diffs are printed before a later step that fails" do
   shop do |app|
-    app.put(USER, app.read(USER).sub("class User\n", "class Person\n"))
+    app.put(USER, app.read(USER).sub("class User <", "class Person <"))
     app.put("bin/gen.rb", "# 生成\n#{app.read("bin/gen.rb")}")
     _ok, out = generate_in_c_locale(app.root)
     assert_includes out, "\n+  def revoke_agent_tokens_on_new_password\n"
