@@ -10,14 +10,17 @@ module Cybertrain
     # One name a `permit` lists. shape is :scalar (`:title`), :list
     # (`tags: []`) or :nested (`meta: [:source]`, whose names are children).
     # A :nested level also takes a form's indexed records
-    # (Params#permitted_each): the list does not say which is meant.
+    # (Params#permitted_each): the list does not say which is meant. Written
+    # `items_attributes: [[:name]]` it takes records only, and one object is
+    # dropped; records_at is then the "path:line" of it, "" otherwise.
     class PermitField
-      attr_reader :name, :shape, :children
+      attr_reader :name, :shape, :children, :records_at
 
-      def initialize(name, shape, children)
+      def initialize(name, shape, children, records_at = "")
         @name = name
         @shape = shape
         @children = children
+        @records_at = records_at
       end
     end
 
@@ -62,6 +65,16 @@ module Cybertrain
                    "&.", "::", "?", ":", "=>", "==", "!=", "<<", "\\"].freeze
       # So does one whose next line starts with one of these.
       OPEN_STARTS = [".", "&.", "&&", "||", "?", ":"].freeze
+      # Methods that answer a level again. These lists are quoted: CLI::ToolBinary
+      # reads this file by lines, and takes the bare word in a %w list for a
+      # require it cannot follow.
+      COPIES = ["presence", "dup", "clone", "itself", "freeze", "compact_blank"].freeze
+      # Methods a level has, and a String or a list has not.
+      LEVEL_READS = ["to_unsafe_h", "each_pair", "except", "merge", "merge!", "reverse_merge", "with_defaults",
+                     "nested", "list", "require", "required", "permit", "permit!", "expect"].freeze
+      # Methods that read a level by name, and a String or a list by index.
+      KEY_READS = ["fetch", "dig", "values_at", "slice"].freeze
+      QUOTED = /\A(?:"([A-Za-z_]\w*)"|'([A-Za-z_]\w*)')/
 
       attr_reader :body_name, :body_path, :body_line, :body_scope, :body_text, :body_code, :token_words, :token_ats
 
@@ -133,7 +146,44 @@ module Cybertrain
         -1
       end
 
+      def dot?(i) = word(i) == "." || word(i) == "&."
+
+      # The name the Symbol or String at token i writes, two tokens long; ""
+      # for anything else.
+      def name_at(i)
+        return word(i + 1) if word(i) == ":" && joined?(i)
+        return "" unless word(i) == "\"" || word(i) == "'"
+
+        m = @body_text[@token_ats[i], @body_text.size].to_s.match(QUOTED)
+        m.nil? ? "" : "#{m[1]}#{m[2]}"
+      end
+
+      # Whether the value of a parameter, which ends at token `close`, is read
+      # as a nested level: `params[:post][:title]`, `params[:post].to_unsafe_h`.
+      # `params[:q][0]` and `params[:q].slice(0, 5)` are not.
+      def level_read?(close)
+        k = close
+        k += 2 while dot?(k + 1) && COPIES.include?(word(k + 2))
+        return joined?(k) && !index?(k + 2) if word(k + 1) == "["
+        return false unless dot?(k + 1)
+
+        name = word(k + 2)
+        return true if LEVEL_READS.include?(name)
+
+        first = word(k + 3) == "(" ? k + 4 : k + 3
+        # A String's delete takes characters.
+        return word(first) == ":" if name == "delete"
+
+        KEY_READS.include?(name) && !index?(first)
+      end
+
       private
+
+      # Whether a number, a range or a regular expression starts at token i.
+      def index?(i)
+        first = word(i)[0, 1].to_s
+        (first >= "0" && first <= "9") || ["-", ".", "/", "%r"].include?(word(i))
+      end
 
       def add_token(text, at)
         @token_words << text
@@ -215,19 +265,21 @@ module Cybertrain
     # The methods an action can reach, each walked once (PermitWalk), and
     # what the walks learn that outlives a method: the instance variables
     # holding a permit's value. kept_ivars hold the permitted names
-    # themselves; loose_ivars something made from them.
+    # themselves; loose_ivars something made from them. level_ivars hold what a
+    # key of `params` does (`@fields = params[:post]`).
     class PermitReach
       ALIAS = /\A\s*alias\s+:?([a-z_]\w*[?!]?)\s+:?([a-z_]\w*[?!]?)/
       ALIAS_METHOD = /\A\s*alias_method\b/
       ALIAS_NAMES = /\Aalias_method\s*\(?\s*:?["']?([a-z_]\w*[?!]?)["']?\s*,\s*:?["']?([a-z_]\w*[?!]?)/
 
       # nested_names are the keys a permit gives a nested level.
-      attr_reader :reach_scopes, :kept_ivars, :loose_ivars, :nested_names
+      attr_reader :reach_scopes, :kept_ivars, :loose_ivars, :level_ivars, :nested_names
 
       def initialize(scopes)
         @reach_scopes = scopes
         @kept_ivars = Array.new(0) { "" }
         @loose_ivars = Array.new(0) { "" }
+        @level_ivars = Array.new(0) { "" }
         @nested_names = Array.new(0) { "" }
         @walk_keys = Array.new(0) { "" }
         @walks = PermitScan.no_walks
@@ -244,6 +296,9 @@ module Cybertrain
         @walks = PermitScan.no_walks
         nil
       end
+
+      # How many variables the walks have found.
+      def known_ivars = @kept_ivars.size + @loose_ivars.size + @level_ivars.size
 
       def key_of(body, handed) = "#{body.body_path}:#{body.body_line}:#{body.body_name}:#{handed}"
 
@@ -347,6 +402,9 @@ module Cybertrain
       PASSES = %w[merge merge! update deep_merge deep_merge! reverse_merge reverse_merge! with_defaults to_h to_hash
                   to_unsafe_h dup clone freeze itself presence symbolize_keys stringify_keys deep_symbolize_keys
                   with_indifferent_access].freeze
+      # Methods that put other names beside them.
+      FILLS = %w[merge merge! update update! deep_merge deep_merge! reverse_merge reverse_merge! with_defaults store
+                 assign_attributes].freeze
       # Methods that only look at them.
       READS = %w[fetch dig values_at key? has_key? include? member? empty? any? present? blank? nil? is_a? size length
                  count keys values inspect to_s store].freeze
@@ -354,24 +412,25 @@ module Cybertrain
       KEY_READS = %w[fetch dig values_at].freeze
       SENDS = %w[send __send__ public_send method try].freeze
       # What may follow `params.nested(:key)` without reading a name gen lists.
-      # Quoted: CLI::ToolBinary reads this file by lines, and takes the bare
-      # word in a %w list for a require it cannot follow.
-      NESTED_USES = ["permit", "permit!", "expect", "require", "upload", "uploads", "attachable", "attachables"].freeze
+      NESTED_USES = ["permit", "permit!", "expect", "upload", "uploads", "attachable", "attachables"].freeze
+      # Methods that answer all of `params`, or several of its names.
+      WHOLE = %w[to_unsafe_h to_h each each_pair slice except dup clone itself presence tap then merge merge!
+                 reverse_merge with_defaults compact_blank compact_blank!].freeze
+      # What follows a value that is all of what a variable is given.
+      VALUE_ENDS = ["", "\n", ";", ")", "}", ",", ":", "||", "or", "if", "unless", "then", "else", "end"].freeze
       TAKES = "gen reads literal names, key: :name, key: [] and key: [...]".freeze
-      # What answers one level of the parameters by its key. Quoted for the
-      # same reason.
+      # What answers one level of the parameters by its key. Quoted as
+      # PermitBody::COPIES is.
       LEVELS = ["require", "required", "nested", "fetch"].freeze
       SENT = /\A:?["']?([a-z_]\w*[?!]?)/
       LITERAL = /\A(?::([A-Za-z_]\w*)|"([A-Za-z_]\w*)"|'([A-Za-z_]\w*)')\z/
       LABEL = /\A(?:([A-Za-z_]\w*)|"([A-Za-z_]\w*)"|'([A-Za-z_]\w*)'):(?!:)\s*/
       ROCKET = /\A(?::([A-Za-z_]\w*)|"([A-Za-z_]\w*)"|'([A-Za-z_]\w*)')\s*=>\s*/
-      # The one key of an `expect` with a list of records, `post: [[...]]`.
-      RECORDS = /\A[^\[]*\[\s*\[[^\[\]]*(?:\[[^\[\]]*\][^\[\]]*)*\][\s,]*\][\s,]*\z/
       WORDS = /\A%[iw]\[([^\[\]]*)\]\z/
 
       # walk_level is 2 when the method's value is a permit's, 1 when it only
       # comes to a permit, 0 otherwise. walk_loose is the line where it hands
-      # `params` on whole, 0 for none.
+      # `params` on whole or reads a nested level by hand, 0 for none.
       attr_reader :walk_sets, :walk_bodies, :walk_handed, :walk_level, :walk_loose
 
       def initialize(body, reach, handed)
@@ -390,6 +449,10 @@ module Cybertrain
         @locals = Array.new(0) { "" }
         @kept_locals = Array.new(0) { "" }
         @loose_locals = Array.new(0) { "" }
+        # The variables that hold what a key of `params` does.
+        @level_locals = Array.new(0) { "" }
+        # The token that ends what a permit's value is filled with (FILLS).
+        @filled_until = 0
         # The tokens that name a parameter of the method or of a block.
         @param_ats = Array.new(0) { 0 }
         @loose_params = Array.new(0) { 0 }
@@ -546,7 +609,10 @@ module Cybertrain
       def read_ivar(i, word)
         if assigned?(i)
           add_target(i, word)
-        elsif @reach.kept_ivars.include?(word)
+          return i + 1
+        end
+        note_level(i, i) if @reach.level_ivars.include?(word)
+        if @reach.kept_ivars.include?(word)
           use_value(i, i, true)
         elsif @reach.loose_ivars.include?(word)
           use_value(i, i, false)
@@ -556,9 +622,10 @@ module Cybertrain
 
       # A name without arguments: a local, or a call.
       def read_name(i, word)
-        if !@locals.include?(word)
-          read_call(i, word, i)
-        elsif @kept_locals.include?(word)
+        return read_call(i, word, i) unless @locals.include?(word)
+
+        note_level(i, i) if @level_locals.include?(word)
+        if @kept_locals.include?(word)
           use_value(i, i, true)
         elsif @loose_locals.include?(word)
           use_value(i, i, false)
@@ -846,6 +913,7 @@ module Cybertrain
         # Still true of a nested level.
         names = kept
         while true
+          note_filled(at)
           inner = nested_read(at)
           if inner > 0
             # A nested level is made of listed names as well.
@@ -882,6 +950,20 @@ module Cybertrain
           at = close
         end
         -1
+      end
+
+      # Notes how far what fills the value that ends at token i goes:
+      # `attrs.merge(...)`, `attrs["user_id"] = ...`.
+      def note_filled(i)
+        stop = 0
+        if @body.word(i + 1) == "["
+          close = @body.closing(i + 1)
+          stop = statement_stop(close) if close > 0 && @body.word(close + 1) == "="
+        elsif @body.dot?(i + 1) && FILLS.include?(@body.word(i + 2))
+          stop = @body.word(i + 3) == "(" ? @body.closing(i + 3) : statement_stop(i)
+        end
+        @filled_until = stop if stop > @filled_until
+        nil
       end
 
       # Raises when one of DROPS is called on what ends at token i.
@@ -1118,38 +1200,84 @@ module Cybertrain
           @params_replaced = true
           return nil
         end
-        return nil if label?(i) || @walk_loose > 0
+        return nil if label?(i)
+        return note_level(i, @body.closing(i + 1)) if @body.word(i + 1) == "["
+        return note_params_call(i, i + 2) if @body.dot?(i + 1)
 
-        after = @body.word(i + 1)
-        if after == "["
-          return nil unless read_below?(@body.closing(i + 1))
-        elsif after == "." || after == "&."
-          return nil unless level_by_hand?(i + 2)
+        note_loose(i)
+      end
+
+      # The same for the method at token `at`, called on the `params` at i.
+      def note_params_call(i, at)
+        name = @body.word(at)
+        return note_loose(i) if WHOLE.include?(name)
+
+        close = @body.word(at + 1) == "(" ? @body.closing(at + 1) : -1
+        return nil if close < 0
+
+        case name
+        when "nested"
+          note_loose(i) unless @body.word(close + 1) == "." && NESTED_USES.include?(@body.word(close + 2))
+        when "fetch", "dig", "delete"
+          keys = split(@body.token_ats[at + 1] + 1, @body.token_ats[close])
+          return note_loose(i) if name == "dig" && keys.size > 1
+
+          close = @body.closing(close + 1) if @body.word(close + 1) == "{"
+          note_level(i, close)
         end
-        @walk_loose = @body.line_at(@body.token_ats[i])
         nil
       end
 
-      # Whether the method at token i, called on `params`, answers all of
-      # them, or a nested level (or a value in one) that no permit follows.
-      def level_by_hand?(i)
-        name = @body.word(i)
-        return true if name == "to_unsafe_h"
-        return false unless ["nested", "fetch", "dig"].include?(name) && @body.word(i + 1) == "("
+      # Follows what a key of `params` holds, tokens start..close: notes it
+      # when it is read as a nested level, there or behind the brackets that
+      # group it (`(params[:post] || {})[:title]`), and else the variables it
+      # goes to.
+      def note_level(start, close)
+        from = start
+        at = close
+        depth = @open_ats.size
+        while at > 0
+          return note_loose(start) if @body.level_read?(at)
 
-        close = @body.closing(i + 1)
-        return false if close < 0
-        return read_below?(close) if name == "fetch"
-        return split(@body.token_ats[i + 1] + 1, @body.token_ats[close]).size > 1 if name == "dig"
+          at += 2 while @body.dot?(at + 1) && PermitBody::COPIES.include?(@body.word(at + 2))
+          return nil unless direct?(from) && VALUE_ENDS.include?(@body.word(at + 1))
 
-        @body.word(close + 1) != "." || !NESTED_USES.include?(@body.word(close + 2))
+          give_level(depth, from)
+          return nil if depth.zero? || @open_calls[depth - 1]
+
+          depth -= 1
+          from = @open_ats[depth]
+          at = @body.closing(from)
+        end
+        nil
       end
 
-      # Whether a name is read in what ends at token `close`:
-      # `params[:post][:title]`. An index (`params[:q][0]`) is none.
-      def read_below?(close)
-        close > 0 && @body.word(close + 1) == "[" && @body.joined?(close) &&
-          [":", "\"", "'"].include?(@body.word(close + 2))
+      # Notes the variables that what a key of `params` holds goes to, as
+      # give_targets does a permit's value.
+      def give_level(depth, start)
+        branch = !@block_words.include?("do") && BRANCHES.include?(before_of(start))
+        k = 0
+        while k < @target_names.size
+          if @target_depths[k] == depth && (branch || k >= @block_targets.last)
+            name = @target_names[k].to_s
+            list = name.start_with?("@") ? @reach.level_ivars : @level_locals
+            list << name unless list.include?(name)
+          end
+          k += 1
+        end
+        nil
+      end
+
+      # Notes that what is read at token i is more than gen can list. Beside a
+      # permit's names it is refused here: the permit is found, so PermitScan
+      # would not ask.
+      def note_loose(i)
+        if i < @filled_until
+          refuse(@body.token_ats[i], "this puts names read from params by hand beside the permitted ones, and gen " \
+                                     "would not list them; permit them too")
+        end
+        @walk_loose = @body.line_at(@body.token_ats[i]) if @walk_loose.zero?
+        nil
       end
 
       # Notes a `params.require` at token i that does not go on with a
@@ -1224,12 +1352,11 @@ module Cybertrain
         # Two keys answer an Array, whose parts gen does not follow.
         parts = split(@body.token_ats[i + 1] + 1, @body.token_ats[close])
         refuse(at, "#{only}, with one key") if parts.size != 1
-        from = @body.token_ats[i + 1] + 1
-        if @body.body_code[from, @body.token_ats[close] - from].to_s.match?(RECORDS)
-          refuse(at, "#{only}, and this one asks for a list of records (#{one_line(parts[0].to_s)}); gen reads one " \
-                     "below a level: params.expect(key: [items_attributes: [[:name]]])")
+        if array?(parts[0].to_s)
+          refuse(at, "#{only}, and this one is given an Array (#{one_line(parts[0].to_s)}); write its names without it")
         end
         fields = read_names("expect", @body.token_ats[i + 1] + 1, @body.token_ats[close])
+        refuse_records("expect", parts[0].to_s, at) unless fields[0].records_at == ""
         # `expect(tags: [])` answers the list under its own name.
         if fields[0].shape == :list
           add_set("", fields, i - 2, close)
@@ -1279,7 +1406,7 @@ module Cybertrain
         split(from, to).each do |part|
           # Only blanks, commas and comments stand between two parts.
           at = @body.body_text.index(part, at).to_i
-          if part.start_with?("[") || part.match?(WORDS)
+          if array?(part)
             # Rails flattens an Array among the names.
             read_list(macro, part, at).each { |f| add_field(macro, fields, f, at) }
           else
@@ -1289,6 +1416,9 @@ module Cybertrain
         end
         fields
       end
+
+      # Whether an argument is written as an Array.
+      def array?(text) = text.start_with?("[") || text.match?(WORDS)
 
       def add_field(macro, fields, field, at)
         fields.each do |f|
@@ -1318,9 +1448,24 @@ module Cybertrain
           only << PermitField.new(single, :scalar, PermitScan.no_fields)
           return PermitField.new(name, :nested, only)
         end
-        # `key: [[:title]]` asks for records, which a :nested level takes too.
         children = read_list(macro, value, open)
-        PermitField.new(name, children.empty? ? :list : :nested, children)
+        parts = value.start_with?("[") ? split(open + 1, open + value.size - 1) : Array.new(0) { "" }
+        if children.empty?
+          return PermitField.new(name, :list, children) if parts.empty?
+
+          # `key: [[]]` is no list: Params#permit takes a level without names.
+          refuse_argument(macro, value, open)
+        end
+        # As Params#permit_entry tells `key: [[:title]]`, a list of records.
+        return PermitField.new(name, :nested, children) unless parts.size == 1 && array?(parts[0].to_s)
+
+        refuse_records(macro, part, at) unless name.end_with?("_attributes")
+        PermitField.new(name, :nested, children, "#{@body.body_path}:#{@body.line_at(at)}")
+      end
+
+      def refuse_records(macro, part, at)
+        refuse(at, "#{macro} asks for a list of records (#{one_line(part)}); gen reads one only as the records of a " \
+                   "has_many below the model's key, items_attributes: [[:name]]")
       end
 
       # The names of the Array `value` writes at the offset `open`.
@@ -1405,6 +1550,8 @@ module Cybertrain
         handed = check_callbacks(reach, callback_bodies(scopes, controllers, concerns, class_name, action), who, found,
                                  sets.empty?)
         whole = handed if whole == ""
+        # Again: a callback may have put a nested level into a variable.
+        whole = visit(reach, body, sets, reached) if sets.empty? && whole == ""
         if sets.empty? && whole != "" && %w[create update].include?(action)
           msg = "#{whole}: #{who} hands params on whole, or reads a nested level by hand, and gen finds no permit; " \
                 "name what it takes with params.require(:key).permit(:name), params.expect(key: [:name]) or " \
@@ -1416,7 +1563,8 @@ module Cybertrain
 
       # The names the action's own body reads as `params[:name]`,
       # `params.fetch(:name...)` or `params.expect(:name)`, in order, each
-      # once, and "page" for `params.page_number`. "controller" and "action"
+      # once, and "page" for `params.page_number`; not one that is read as a
+      # nested level, which no plain argument is. "controller" and "action"
       # are the route's, whatever a client sends. segments are the names
       # the route's own path gives (`id`, `article_id`), left out: the source
       # alone does not tell them from a query's.
@@ -1441,9 +1589,10 @@ module Cybertrain
         return none if body.word(i) != "params" || before == "." || before == "&."
         return none if before == ":" && body.joined?(i - 1)
         return method_names_at(body, i + 2) if body.word(i + 1) == "."
-        return none unless body.word(i + 1) == "[" && body.word(i + 2) == ":" && body.word(i + 4) == "]"
+        return none unless body.word(i + 1) == "[" && body.word(i + 4) == "]"
 
-        body.word(i + 5) == "=" ? none : [body.word(i + 3)]
+        name = body.name_at(i + 2)
+        name == "" || body.word(i + 5) == "=" || body.level_read?(i + 4) ? none : [name]
       end
 
       # The names the method at token i, called on `params`, reads.
@@ -1453,10 +1602,15 @@ module Cybertrain
         names = Array.new(0) { "" }
         return names unless ["fetch", "expect"].include?(body.word(i)) && body.word(i + 1) == "("
 
+        fetched = body.word(i) == "fetch"
+        close = body.closing(i + 1)
+        return names if close < 0 || (fetched && body.level_read?(close))
+
         k = i + 2
-        while body.word(k) == ":" && [",", ")"].include?(body.word(k + 2))
-          names << body.word(k + 1)
-          break if body.word(i) == "fetch" || body.word(k + 2) == ")"
+        k += 1 if body.word(k) == "["
+        while body.name_at(k) != "" && [",", ")", "]"].include?(body.word(k + 2))
+          names << body.name_at(k)
+          break if fetched || body.word(k + 2) != ","
 
           k += 3
         end
@@ -1490,7 +1644,10 @@ module Cybertrain
 
       def self.field_signature(fields)
         words = Array.new(0) { "" }
-        fields.each { |f| words << "#{f.name}:#{f.shape}(#{field_signature(f.children)})" }
+        fields.each do |f|
+          records = f.records_at == "" ? "" : "s"
+          words << "#{f.name}:#{f.shape}#{records}(#{field_signature(f.children)})"
+        end
         words.sort.join(",")
       end
 
@@ -1502,8 +1659,8 @@ module Cybertrain
         # Again while a walk finds another variable with a permit's value.
         known = -1
         whole = ""
-        while known < reach.kept_ivars.size + reach.loose_ivars.size
-          known = reach.kept_ivars.size + reach.loose_ivars.size
+        while known < reach.known_ivars
+          known = reach.known_ivars
           sets.clear
           reached.clear
           reach.forget_walks

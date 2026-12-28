@@ -2,14 +2,23 @@
 
 ## 0.1.2
 
-- It needs CyberTrain 0.7.0's parameters (main from 58752bb): `gen` reads
-  every form of `permit` and `expect` they take. New are
+- It needs CyberTrain 0.7.0's parameters (main from 58752bb), and `gen` reads
+  more of the forms of `permit` and `expect` they take. New are
   `params.expect(:id)`, which reads a value and permits nothing,
   `params[:post].permit(...)` and `params.fetch(:post, {}).permit(...)`,
-  `key: :name`, an Array among the names and a list of records,
-  `items_attributes: [[:name]]`.
+  `key: :name`, an Array among the names and the list of records of a
+  has_many, `items_attributes: [[:name]]`.
+- `gen` stops at a list of records anywhere else (`meta: [[:source]]`, a
+  has_one's), where a tool's one object would be dropped, and at an Array as
+  the argument of `expect`.
+- It stops at more ways to read a nested level without a permit in a `create`
+  or `update`: `params[:post].fetch(:title)`, `params[:post].to_unsafe_h`,
+  `post = params[:post]` and then `post[:title]`, `params.slice(:title)`. So
+  it does where such a value is put beside the permitted names:
+  `post_params.merge(body: params[:post][:body])`.
 - The tool of an action has the query names that it reads with
-  `params.fetch(:q)` and `params.expect(:q)` too.
+  `params.fetch(:q)`, `params.expect(:q)` and `params["q"]` too, and none for
+  a nested level (`params[:filter].permit(:q)`).
 
 - The diff that `generate agent_tokens` prints when the `Authentication`
   concern has no place for its lines shows them among the lines that

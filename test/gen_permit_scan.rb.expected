@@ -10,8 +10,12 @@ ok   no permit gives an empty set at the action; no such action or controller is
 ok   a local variable, a Symbol, a label and another object's method are not calls
 ok   an argument that is no literal is refused at its own line
 ok   a list of records, a name without its Array and an Array among the names are read
+ok   a list of records is refused where a tool would send one object
+ok   expect with an Array of its arguments is refused
+ok   CyberTrain's Params does with these forms what gen takes them for
 ok   a level is read by require, required, nested, fetch and [], before its permit
 ok   expect of bare names reads values, as params[:id] does: no permit
+ok   a query name is a plain value's: a String or an Array names it too, a nested level is none
 ok   another receiver, permit!, expect of anything but one list and a require alone are refused
 ok   a permit that a condition may skip is refused
 ok   two different permits are refused, the same one twice is not
@@ -30,10 +34,13 @@ ok   a permit reached by send, method or an alias is refused
 ok   names are told apart as Ruby does: block parameters, x ? y :z, character literals
 ok   params that is a variable of the method is refused
 ok   create or update without a permit may not hand params on whole or read a nested level by hand
+ok   a nested level read by a method, through a variable or behind brackets is read by hand too
+ok   a plain value or a list may be cut, changed and kept in a variable
+ok   names read from params by hand are refused beside the permitted ones
 ok   a permit's value handed to a keyword parameter is followed
 ok   a call inside a default's brackets is a call
 ok   a callback that hands params on whole is refused for create and update without a permit
 ok   send and alias_method with Strings are refused as with Symbols
 ok   a value read by its key is no longer the permitted attributes
 ok   a method that takes names from a permitted nested level is refused, one on a scalar or a list is not
-38 tests, 250 assertions, 0 failures
+45 tests, 346 assertions, 0 failures

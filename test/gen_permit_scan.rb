@@ -2,6 +2,7 @@ require "tmpdir"
 require "fileutils"
 require "cybertrain/test"
 require "cybertrain/generator/permit_scan"
+require "cybertrain/params"
 require_relative "support/file_tree"
 
 # What gen reads of an action's strong parameters (Gen::PermitScan): each
@@ -213,15 +214,81 @@ end
 test "a list of records, a name without its Array and an Array among the names are read" do
   assert_equal "post: title comments_attributes(id body)",
                params_of("params.expect(post: [:title, comments_attributes: [[:id, :body]]])")
-  assert_equal "post: comments(title)", params_of("params.require(:post).permit(comments: [[:title]])")
+  assert_equal "post: comments_attributes(title)", params_of("params.require(:post).permit(comments_attributes: [%i[title]])")
   assert_equal "post: title", params_of("params.expect(post: :title)")
   assert_equal "post: meta(source)", params_of("params.require(:post).permit(meta: :source)")
   assert_equal ": title body tags[]", params_of("params.permit([:title, :body], tags: [])")
   assert_equal "post: title body", params_of("params.require(:post).permit(%i[title body])")
-  assert_equal "7: gen reads expect only as params.expect(key: [...]), and this one asks for a list of records " \
-               "(posts: [[:title, tags: []]]); gen reads one below a level: params.expect(key: [items_attributes: [[:name]]])",
-               refusal_of("params.expect(posts: [[:title, tags: []]])")
   assert_equal "7: permit is given a Hash in braces ({}); #{TAKES}", refusal_of("params.permit(settings: {})")
+end
+
+RECORDS_ONLY = "gen reads one only as the records of a has_many below the model's key, items_attributes: [[:name]]"
+
+test "a list of records is refused where a tool would send one object" do
+  ["posts: [[:title, tags: []]]", "post: [%i[title body]]", "post: [%w[title body]]", "post: [[:title, meta: [a: [:x]]]]",
+   "post: [\n [:title],\n ]", "post_attributes: [[:title]]"].each do |list|
+    assert_equal "7: expect asks for a list of records (#{list.split.join(" ")}); #{RECORDS_ONLY}", refusal_of("params.expect(#{list})")
+  end
+  ["meta: [[:source]]", "meta: [%i[source]]", "comments: [[:body]]"].each do |list|
+    assert_equal "7: permit asks for a list of records (#{list}); #{RECORDS_ONLY}",
+                 refusal_of("params.require(:post).permit(:title, #{list})")
+    assert_includes refusal_of("params.expect(post: [a: [#{list}]])"), "7: expect asks for a list of records (#{list})"
+  end
+  # Two Arrays, or one beside a name, are the names in them.
+  assert_equal "post: title body", params_of("params.expect(post: [[:title], [:body]])")
+  assert_equal "post: meta(a b)", params_of("params.require(:post).permit(meta: [%i[a], :b])")
+  assert_equal "7: permit is given another expression ([[]]); #{TAKES}", refusal_of("params.permit(meta: [[]])")
+  assert_equal "7: permit is given another expression ([[], []]); #{TAKES}", refusal_of("params.permit(meta: [[], []])")
+  dir = posts_dir("  def create\n    a(params.permit(c_attributes: [:x]))\n    b(params.permit(c_attributes: [[:x]]))\n  end")
+  assert_includes permits_refusal(dir, "PostsController", "create"), "and the two differ"
+end
+
+test "expect with an Array of its arguments is refused" do
+  ["[:id, :title]", "%i[id title]", "[post: [:title], tags: []]", "[:id, post: [:title]]", "[post: [[:title]]]"].each do |list|
+    assert_equal "7: gen reads expect only as params.expect(key: [...]), and this one is given an Array (#{list}); write " \
+                 "its names without it", refusal_of("params.expect(#{list})")
+  end
+end
+
+# The parameters post[title]=t&post[meta][source]=s, and those of a list of
+# records, `[title]=t` each.
+def one_post
+  params = Cybertrain::Params.new
+  params.set_path(["post", "title"], "t")
+  params.set_path(["post", "meta", "source"], "s")
+  params
+end
+
+def two_posts
+  params = Cybertrain::Params.new
+  params.set_path(["post", "0", "title"], "a")
+  params.set_path(["post", "1", "title"], "b")
+  params
+end
+
+def expect_missing(params)
+  yield params
+  ""
+rescue Cybertrain::Params::ParameterMissing => e
+  e.param
+end
+
+test "CyberTrain's Params does with these forms what gen takes them for" do
+  # [[...]] drops one object, and takes records.
+  assert_equal "{\"title\":\"t\"}", JSON.generate(one_post.require(:post).permit(:title, meta: [[:source]]))
+  assert_equal "{\"title\":\"t\"}", JSON.generate(one_post.require(:post).permit(:title, meta: [%i[source]]))
+  assert_equal "{\"meta\":{\"source\":\"s\"}}", JSON.generate(one_post.require(:post).permit(meta: [:source]))
+  assert_equal "{\"meta\":{\"source\":\"s\"}}", JSON.generate(one_post.require(:post).permit(meta: [[:source], [:x]]))
+  assert_equal "{\"post\":{\"0\":{\"title\":\"a\"},\"1\":{\"title\":\"b\"}}}", JSON.generate(two_posts.permit(post: [[:title]]))
+  assert_equal "post", expect_missing(one_post) { |params| params.expect(post: [%i[title body]]) }
+  assert_equal "post", expect_missing(one_post) { |params| params.expect(post: [[:title, meta: [a: [:x]]]]) }
+  # An Array of arguments is the arguments: all of them are asked for.
+  assert_equal "tags", expect_missing(one_post) { |params| params.expect([post: [:title], tags: []]) }
+  # [[]] is no list.
+  tagged = Cybertrain::Params.new
+  tagged.set_path(["tags", ""], "a")
+  assert_equal "{\"tags\":[\"a\"]}", JSON.generate(tagged.permit(tags: []))
+  assert_equal "{}", JSON.generate(tagged.permit(tags: [[]]))
 end
 
 test "a level is read by require, required, nested, fetch and [], before its permit" do
@@ -247,6 +314,13 @@ test "expect of bare names reads values, as params[:id] does: no permit" do
   assert_equal "post: title @app/controllers/posts_controller.rb:7", permits_read(dir, "PostsController", "update")
   assert_equal ["from", "to", "page", "q"], permits_queries(dir, "PostsController", "index")
   assert_equal "", action_refusal("post = Post.find(params.expect(:post_id))\n    post.comments.create(params.expect(c: [:body]))")
+end
+
+test "a query name is a plain value's: a String or an Array names it too, a nested level is none" do
+  dir = posts_dir("  def index\n    a = params.fetch(\"q\", \"\") + params['from']\n    b, c = params.expect([:to, \"page\"])\n" \
+                  "    d = params[:filter].permit(:x)\n    e = params.fetch(:other, {}).permit(:x)\n" \
+                  "    f = params[:more][:x]\n    g = params[:ids][0]\n    h = params[\"a b\"]\n  end")
+  assert_equal ["q", "from", "to", "page", "ids"], permits_queries(dir, "PostsController", "index")
 end
 
 test "another receiver, permit!, expect of anything but one list and a require alone are refused" do
@@ -504,6 +578,59 @@ test "create or update without a permit may not hand params on whole or read a n
   assert_equal "app/controllers/posts_controller.rb:3: #{why}", permits_refusal(dir, "PostsController", "create")
   assert_equal ":  @app/controllers/posts_controller.rb:4", permits_read(dir, "PostsController", "show")
   assert_equal ": ", action_of("Post.create(title: params[:title], file: params.nested(:post).upload(:cover))")
+end
+
+test "a nested level read by a method, through a variable or behind brackets is read by hand too" do
+  why = "create of PostsController hands params on whole, or reads a nested level by hand"
+  ["params[:post].fetch(:title)", "params[:post].dig(:title)", "params.fetch(:post).fetch(:title)", "params[:post][key]",
+   "params[:post]&.fetch(\"title\", nil)", "params.dig(:post)[:title]", "params[:post].require(:title)",
+   "params.nested(:post).require(:title)", "params[:post].delete(:title)", "params[:post].presence[:title]",
+   "(params[:post] || {})[:title]", "((params[:post] || {})).fetch(:title)", "params.fetch(:post) { {} }[:title]"].each do |read|
+    assert_includes action_refusal("Post.create(title: #{read})"), "3: #{why}"
+  end
+  ["params[:post].to_unsafe_h", "params.fetch(:post).to_unsafe_h", "params.slice(:title).to_unsafe_h",
+   "params.except(:id).to_unsafe_h", "params.dup.to_unsafe_h", "params.merge(a: 1).to_unsafe_h"].each do |read|
+    assert_includes action_refusal("Post.create(#{read})"), "3: #{why}"
+  end
+  assert_includes action_refusal("params.each { |k, v| set(k, v) }"), "3: #{why}"
+  ["p = params[:post]", "p = params.fetch(:post)", "p = params[:post] || {}", "p = (params[:post] || {})", "q = p = params[:post]",
+   "@p ||= params[:post].presence"].each do |line|
+    name = line.start_with?("@") ? "@p" : "p"
+    assert_includes action_refusal("#{line}\n    Post.create(title: #{name}[:title])"), "4: #{why}"
+    assert_includes action_refusal("#{line}\n    Post.create(#{name}.to_unsafe_h)"), "4: #{why}"
+  end
+  assert_includes action_refusal("p = if ok\n      params[:post]\n    else\n      {}\n    end\n    go(p[:title])"), "8: #{why}"
+  dir = posts_dir("  before_action :read\n  def create = Post.create(title: @p[:title])\n  def read\n    @p = params[:post]\n  end")
+  assert_includes permits_refusal(dir, "PostsController", "create"), "rb:3: #{why}"
+end
+
+test "a plain value or a list may be cut, changed and kept in a variable" do
+  ["params[:q][0]", "params[:q][-1]", "params[:q][0, 5]", "params[:q][/a/]", "params[:q].slice(0, 5)", "params[:ids].fetch(0)",
+   "params[:phone].delete(\"-\")", "params[:q].presence || 1", "params[:ids].each { |id| go(id) }", "params[:post].upload(:cover)",
+   "params[:q].to_s.split(\",\")[i]"].each do |read|
+    assert_equal "", action_refusal("Post.create(title: #{read})")
+  end
+  ["p = params[:q].to_s.split(\",\")", "p = Post.find_by(id: params[:id])", "p = params[:a] ? LIST : OTHERS",
+   "p = Post.new do |post|\n      post.title = params[:title]\n    end"].each do |line|
+    assert_equal "", action_refusal("#{line}\n    go(p[key])")
+  end
+  assert_equal "", action_refusal("p = params[:q]\n    go(p, p[0], p.strip)")
+end
+
+test "names read from params by hand are refused beside the permitted ones" do
+  why = "this puts names read from params by hand beside the permitted ones, and gen would not list them; permit them too"
+  ["merge(body: params[:post][:body])", "merge(params[:post].to_unsafe_h)", "to_h.merge(params.to_unsafe_h)",
+   "merge(a: 1).merge!(body: params.dig(:post, :body))"].each do |call|
+    assert_equal "3: #{why}", action_refusal("Post.create(params.expect(post: [:title]).#{call})")
+    assert_equal "3: #{why}", used_params("Post.create(post_params.#{call})")
+  end
+  assert_equal "4: #{why}", used_params("p = params[:post]\n    Post.create(post_params.merge(body: p[:body]))")
+  assert_equal "3: #{why}", used_params("attrs = post_params.merge body: params[:post][:body]")
+  assert_equal "4: #{why}", used_params("attrs = post_params\n    attrs[\"body\"] = params[:post][:body]")
+  assert_equal "4: #{why}", used_params("@post = Post.new(post_params)\n    @post.update(body: params[:post][:body])")
+  ok = "post: title admin"
+  assert_equal ok, used_params("Post.create(post_params.merge(room_id: params[:room_id], kind: params[:kind][0]))")
+  assert_equal ok, used_params("Post.create(post_params.merge(cover: params.nested(:post).upload(:cover)))\n    log(params[:post][:x])")
 end
 
 test "a permit's value handed to a keyword parameter is followed" do

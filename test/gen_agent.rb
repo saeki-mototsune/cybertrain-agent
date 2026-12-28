@@ -262,6 +262,25 @@ test "a one-record association is left out of an update that could only replace 
   File.write(path, source)
 end
 
+test "a list of records is an argument of a has_many's alone" do
+  path = "#{ROOT}/app/controllers/events_controller.rb"
+  source = File.read(path)
+  Cybertrain::Routes.reset!
+  Cybertrain::Routes.draw { resources :events, only: [:create], agent: true }
+  assert_equal 0, run_gen
+  before = generated("agent.rb")
+  File.write(path, source.sub("[:id, :title, :minutes, :_destroy]", "[[:id, :title, :minutes, :_destroy]]"))
+  assert_equal 0, run_gen
+  assert_equal before, generated("agent.rb")
+  assert_includes tool_text("events_create"), "Field.nested_field(\"slots_attributes\", :object_list,"
+  File.write(path, source.sub("badge_attributes: [:color]", "badge_attributes: [[:color]]"))
+  message = assert_raises(ArgumentError) { run_gen }
+  assert_includes message, "app/controllers/events_controller.rb:27: badge_attributes asks for a list of records ([[...]]), " \
+                           "and gen knows no has_many it writes; for one record, permit badge_attributes: [...]"
+  assert_equal before, generated("agent.rb")
+  File.write(path, source)
+end
+
 test "a permit gen cannot make a tool from is one line, exit 1 and nothing written" do
   path = "#{ROOT}/app/controllers/tickets_controller.rb"
   source = File.read(path)

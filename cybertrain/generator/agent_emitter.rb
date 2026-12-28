@@ -82,8 +82,9 @@ module Cybertrain
       # @param concerns [Array<ConcernInfo>] app/controllers'
       # @param models [Array<ValidatedModel>] none without a schema
       # @return [String]
-      # @raise [ArgumentError] for a permit gen cannot read, or one with a
-      #   name the route's path has too
+      # @raise [ArgumentError] for a permit gen cannot read, one with a name
+      #   the route's path has too, or one that asks for a list of records
+      #   where the model has no has_many (permit_refusal knows no models)
       def self.emit(specs, controllers, concerns, models)
         tools = Array.new(0) { "" }
         names = Array.new(0) { "" }
@@ -237,6 +238,12 @@ module Cybertrain
 
       def self.nested_source(field, model, models, change, indent)
         plan = nested_plan(field.name, model)
+        # Params drops one object where the permit asks for records.
+        if field.records_at != "" && plan.kind != :has_many
+          msg = "#{field.records_at}: #{field.name} asks for a list of records ([[...]]), and gen knows no has_many " \
+                "it writes; for one record, permit #{field.name}: [...]"
+          raise ArgumentError, msg
+        end
         child = model_called(plan.model, models)
         # Without its id, a has_one's child is replaced by a new one, which
         # deletes or unlinks it.
