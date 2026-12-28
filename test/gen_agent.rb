@@ -274,10 +274,14 @@ test "a list of records is an argument of a has_many's alone" do
   assert_equal before, generated("agent.rb")
   assert_includes tool_text("events_create"), "Field.nested_field(\"slots_attributes\", :object_list,"
   File.write(path, source.sub("badge_attributes: [:color]", "badge_attributes: [[:color]]"))
-  message = assert_raises(ArgumentError) { run_gen }
+  assert_equal 1, run_gen
+  assert_equal before, generated("agent.rb")
+  # Printed, before anything is removed.
+  message = Cybertrain::Gen::AgentEmitter.permit_refusal(Cybertrain::Routes.specs,
+                                                         Cybertrain::Gen::ControllerScan.scan_dir("#{ROOT}/app/controllers"),
+                                                         Cybertrain::Gen::ConcernScan.scan_dir("#{ROOT}/app/controllers"), ROOT)
   assert_includes message, "app/controllers/events_controller.rb:27: badge_attributes asks for a list of records ([[...]]), " \
                            "and gen knows no has_many it writes; for one record, permit badge_attributes: [...]"
-  assert_equal before, generated("agent.rb")
   File.write(path, source)
 end
 

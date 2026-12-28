@@ -14,8 +14,8 @@
 - It stops at more ways to read a nested level without a permit in a `create`
   or `update`: `params[:post].fetch(:title)`, `params[:post].to_unsafe_h`,
   `post = params[:post]` and then `post[:title]`, `params.slice(:title)`. So
-  it does where such a value is put beside the permitted names:
-  `post_params.merge(body: params[:post][:body])`.
+  it does where a name read that way goes into the permitted attributes and
+  the `permit` does not list it: `post_params.merge(body: params[:post][:body])`.
 - The tool of an action has the query names that it reads with
   `params.fetch(:q)`, `params.expect(:q)` and `params["q"]` too, and none for
   a nested level (`params[:filter].permit(:q)`).

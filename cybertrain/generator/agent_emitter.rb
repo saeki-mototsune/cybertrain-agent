@@ -46,19 +46,32 @@ module Cybertrain
       end
 
       # Why gen cannot make the tools of the specs, in one line: a permit it
-      # cannot read, or one with a name the route's path has too. "" when it
-      # can.
+      # cannot read, one with a name the route's path has too, or a list of
+      # records the model at root has no has_many for. "" when it can.
       # @return [String]
-      def self.permit_refusal(specs, controllers, concerns)
+      def self.permit_refusal(specs, controllers, concerns, root)
+        records = false
         specs.each do |spec|
           next if spec.agent_tool == ""
 
-          permit_of(spec, controllers, concerns)
+          records = true if records?(permit_of(spec, controllers, concerns).fields)
           query_names_of(spec, controllers, concerns)
         end
+        # gen reads the models after this; only such a list needs them here.
+        emit(specs, controllers, concerns, models_of(root)) if records
         ""
       rescue ArgumentError => e
         e.message
+      end
+
+      def self.records?(fields) = fields.any? { |f| f.records_at != "" || records?(f.children) }
+
+      # The models as gen's Runner reads them.
+      def self.models_of(root)
+        schema = Cybertrain::Schema.current
+        return Array.new(0) { ValidatedModel.placeholder } if schema.nil?
+
+        ModelValidation.validate_all(schema, ModelScan.scan_dir("#{root}/app/models"), SchemaPlaces.in_app(root))
       end
 
       # What the spec's action permits; nothing for one that takes no body.
@@ -84,7 +97,7 @@ module Cybertrain
       # @return [String]
       # @raise [ArgumentError] for a permit gen cannot read, one with a name
       #   the route's path has too, or one that asks for a list of records
-      #   where the model has no has_many (permit_refusal knows no models)
+      #   where the model has no has_many
       def self.emit(specs, controllers, concerns, models)
         tools = Array.new(0) { "" }
         names = Array.new(0) { "" }

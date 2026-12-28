@@ -36,11 +36,11 @@ ok   params that is a variable of the method is refused
 ok   create or update without a permit may not hand params on whole or read a nested level by hand
 ok   a nested level read by a method, through a variable or behind brackets is read by hand too
 ok   a plain value or a list may be cut, changed and kept in a variable
-ok   names read from params by hand are refused beside the permitted ones
+ok   a name read from params by hand is refused in the permitted attributes, unless it is permitted
 ok   a permit's value handed to a keyword parameter is followed
 ok   a call inside a default's brackets is a call
 ok   a callback that hands params on whole is refused for create and update without a permit
 ok   send and alias_method with Strings are refused as with Symbols
 ok   a value read by its key is no longer the permitted attributes
 ok   a method that takes names from a permitted nested level is refused, one on a scalar or a list is not
-45 tests, 346 assertions, 0 failures
+45 tests, 397 assertions, 0 failures

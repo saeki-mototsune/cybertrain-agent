@@ -319,8 +319,8 @@ end
 test "a query name is a plain value's: a String or an Array names it too, a nested level is none" do
   dir = posts_dir("  def index\n    a = params.fetch(\"q\", \"\") + params['from']\n    b, c = params.expect([:to, \"page\"])\n" \
                   "    d = params[:filter].permit(:x)\n    e = params.fetch(:other, {}).permit(:x)\n" \
-                  "    f = params[:more][:x]\n    g = params[:ids][0]\n    h = params[\"a b\"]\n  end")
-  assert_equal ["q", "from", "to", "page", "ids"], permits_queries(dir, "PostsController", "index")
+                  "    f = params[:more][:x]\n    g = params[:ids][n] + params.fetch(:at)[i]\n    h = params[\"a b\"]\n  end")
+  assert_equal ["q", "from", "to", "page", "ids", "at"], permits_queries(dir, "PostsController", "index")
 end
 
 test "another receiver, permit!, expect of anything but one list and a require alone are refused" do
@@ -582,7 +582,7 @@ end
 
 test "a nested level read by a method, through a variable or behind brackets is read by hand too" do
   why = "create of PostsController hands params on whole, or reads a nested level by hand"
-  ["params[:post].fetch(:title)", "params[:post].dig(:title)", "params.fetch(:post).fetch(:title)", "params[:post][key]",
+  ["params[:post].fetch(:title)", "params[:post].dig(:title)", "params.fetch(:post).fetch(:title)", "params.dig(:items, 0, :name)",
    "params[:post]&.fetch(\"title\", nil)", "params.dig(:post)[:title]", "params[:post].require(:title)",
    "params.nested(:post).require(:title)", "params[:post].delete(:title)", "params[:post].presence[:title]",
    "(params[:post] || {})[:title]", "((params[:post] || {})).fetch(:title)", "params.fetch(:post) { {} }[:title]"].each do |read|
@@ -606,31 +606,57 @@ end
 
 test "a plain value or a list may be cut, changed and kept in a variable" do
   ["params[:q][0]", "params[:q][-1]", "params[:q][0, 5]", "params[:q][/a/]", "params[:q].slice(0, 5)", "params[:ids].fetch(0)",
+   "params[:title][i]", "params[:title][n..]", "params[:title][LIMIT]", "params[:title].slice(offset, 5)", "params[:ids].fetch(i)",
+   "params.dig(:ids, 0)", "params.dig(:ids, i)", "params[:post][key]",
    "params[:phone].delete(\"-\")", "params[:q].presence || 1", "params[:ids].each { |id| go(id) }", "params[:post].upload(:cover)",
    "params[:q].to_s.split(\",\")[i]"].each do |read|
     assert_equal "", action_refusal("Post.create(title: #{read})")
+    assert_equal "post: title admin", used_params("Post.create(post_params.merge(x: #{read}))") unless read.include?("|")
   end
   ["p = params[:q].to_s.split(\",\")", "p = Post.find_by(id: params[:id])", "p = params[:a] ? LIST : OTHERS",
+   "p = params[:q]\n    p = Post.search(p)", "p = params[:q]\n    p = { a: 1 }", "p = 1\n    p = params[:q].to_s",
    "p = Post.new do |post|\n      post.title = params[:title]\n    end"].each do |line|
-    assert_equal "", action_refusal("#{line}\n    go(p[key])")
+    assert_equal "", action_refusal("#{line}\n    go(p[:x])")
   end
+  why = "create of PostsController hands params on whole"
+  assert_equal "", action_refusal("q = params[:q]\n    go { |q| q[:x] }\n    list.each do |q|\n      go(q[:x])\n    end")
+  assert_includes action_refusal("q = params[:q]\n    go { |q| q[:x] }\n    go(q[:x])"), "5: #{why}"
+  assert_includes action_refusal("p = params[:q]\n    p = {} if p.nil?\n    go(p[:x])"), "5: #{why}"
+  assert_includes action_refusal("p = params[:q]\n    list.each { p = 1 }\n    go(p[:x])"), "5: #{why}"
+  assert_includes action_refusal("p = params[:q]\n    p = p[:x]"), "4: #{why}"
+  assert_includes action_refusal("p = {}\n    list.each { p = params[:q] }\n    go(p[:x])"), "5: #{why}"
   assert_equal "", action_refusal("p = params[:q]\n    go(p, p[0], p.strip)")
 end
 
-test "names read from params by hand are refused beside the permitted ones" do
-  why = "this puts names read from params by hand beside the permitted ones, and gen would not list them; permit them too"
-  ["merge(body: params[:post][:body])", "merge(params[:post].to_unsafe_h)", "to_h.merge(params.to_unsafe_h)",
-   "merge(a: 1).merge!(body: params.dig(:post, :body))"].each do |call|
-    assert_equal "3: #{why}", action_refusal("Post.create(params.expect(post: [:title]).#{call})")
-    assert_equal "3: #{why}", used_params("Post.create(post_params.#{call})")
+test "a name read from params by hand is refused in the permitted attributes, unless it is permitted" do
+  why = "gen would not list it; permit it too"
+  body = "body, read from params by hand, goes into the permitted attributes, and #{why}"
+  all = "what params hold as a whole goes into the permitted attributes, and gen cannot list it; permit its names"
+  { "merge(body: params[:post][:body])" => body, "merge(a: 1).merge!(body: params.dig(:post, :body))" => body,
+    "merge(body: params[:post].fetch(\"body\"))" => body, "merge(title: params[:post][:title], body: params[:post][:body])" => body,
+    "merge(title: params[:other][:title])" => body.sub("body,", "title,"), "merge(body: params.nested(:post)[:body])" => body,
+    "merge(params[:post].to_unsafe_h)" => all, "to_h.merge(params.to_unsafe_h)" => all }.each do |call, said|
+    assert_equal "3: #{said}", action_refusal("Post.create(params.expect(post: [:title]).#{call})")
+    assert_equal "3: #{said}", used_params("Post.create(post_params.#{call})")
   end
-  assert_equal "4: #{why}", used_params("p = params[:post]\n    Post.create(post_params.merge(body: p[:body]))")
-  assert_equal "3: #{why}", used_params("attrs = post_params.merge body: params[:post][:body]")
-  assert_equal "4: #{why}", used_params("attrs = post_params\n    attrs[\"body\"] = params[:post][:body]")
-  assert_equal "4: #{why}", used_params("@post = Post.new(post_params)\n    @post.update(body: params[:post][:body])")
+  assert_equal "4: #{body}", used_params("p = params[:post]\n    Post.create(post_params.merge(body: p[:body]))")
+  assert_equal "3: #{body}", used_params("attrs = post_params.merge body: params[:post][:body]")
+  assert_equal "4: #{body}", used_params("attrs = post_params\n    attrs[\"body\"] = params[:post][:body]")
+  assert_equal "4: #{body}", used_params("@post = Post.new(post_params)\n    @post.update(body: params[:post][:body])")
+  assert_equal "4: #{body}", used_params("attrs = post_params\n    attrs[:body] = params[:post][:body] if params[:post][:draft]")
   ok = "post: title admin"
-  assert_equal ok, used_params("Post.create(post_params.merge(room_id: params[:room_id], kind: params[:kind][0]))")
-  assert_equal ok, used_params("Post.create(post_params.merge(cover: params.nested(:post).upload(:cover)))\n    log(params[:post][:x])")
+  ["Post.create(post_params.merge(room_id: params[:room_id], kind: params[:kind][0]))",
+   "Post.create(post_params.merge(cover: params.nested(:post).upload(:cover)))\n    log(params[:post][:x])",
+   "Post.create(post_params.merge(title: params[:post][:title].strip, admin: params.dig(:post, :admin)))",
+   "p = params[:post]\n    Post.create(post_params.merge(title: p[:title].strip))",
+   "attrs = post_params\n    attrs[:user_id] = 1 if params[:post][:draft]",
+   "attrs = post_params\n    attrs[:user_id] = 1 unless (params[:post][:draft])",
+   "@post = Post.new(post_params)\n    @post.update(tag: 1) if params[:post][:x] == \"x\"",
+   "@post = Post.new(post_params)\n    @post.update tag: 1 if params[:post][:x] == \"x\"",
+   "attrs = post_params\n    attrs[:state] = params[:post][:draft] == \"1\" ? 1 : 2"].each do |code|
+    assert_equal ok, used_params(code)
+  end
+  assert_equal ": post(tags[])", action_of("Post.create(params.permit(post: [tags: []]).merge(tags: params[:post][:tags].first))")
 end
 
 test "a permit's value handed to a keyword parameter is followed" do
