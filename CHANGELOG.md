@@ -1,6 +1,15 @@
 # Changelog
 
-## 0.1.2 (not released)
+## 0.1.2
+
+- It needs CyberTrain 0.7.0's parameters (main from 58752bb): `gen` reads
+  every form of `permit` and `expect` they take. New are
+  `params.expect(:id)`, which reads a value and permits nothing,
+  `params[:post].permit(...)` and `params.fetch(:post, {}).permit(...)`,
+  `key: :name`, an Array among the names and a list of records,
+  `items_attributes: [[:name]]`.
+- The tool of an action has the query names that it reads with
+  `params.fetch(:q)` and `params.expect(:q)` too.
 
 - The diff that `generate agent_tokens` prints when the `Authentication`
   concern has no place for its lines shows them among the lines that
