@@ -378,10 +378,64 @@ identical gen/console.rb
 identical gen/public.rb
 identical gen/app.rb
 ok   a one-record association is left out of an update that could only replace it
-app/controllers/tickets_controller.rb:17: permit is given a splat (*names); gen reads literal names, key: [] and key: [...]
+wrote gen/routes.rb
+identical gen/assets.rb
+identical gen/locales.rb
+identical gen/controllers.rb
+identical gen/concerns.rb
+identical gen/views.rb
+identical gen/helpers.rb
+identical gen/components.rb
+identical gen/jobs.rb
+wrote gen/agent.rb
+identical gen/models/article.rb
+identical gen/models/badge.rb
+identical gen/models/comment.rb
+identical gen/models/event.rb
+identical gen/models/memo.rb
+identical gen/models/parcel.rb
+identical gen/models/receipt.rb
+identical gen/models/slot.rb
+identical gen/models/tagging.rb
+identical gen/models/tag.rb
+identical gen/models/ticket.rb
+identical gen/models/venue.rb
+identical gen/models/visit.rb
+identical gen/console.rb
+identical gen/public.rb
+identical gen/app.rb
+identical gen/routes.rb
+identical gen/assets.rb
+identical gen/locales.rb
+identical gen/controllers.rb
+identical gen/concerns.rb
+identical gen/views.rb
+identical gen/helpers.rb
+identical gen/components.rb
+identical gen/jobs.rb
+identical gen/agent.rb
+identical gen/models/article.rb
+identical gen/models/badge.rb
+identical gen/models/comment.rb
+identical gen/models/event.rb
+identical gen/models/memo.rb
+identical gen/models/parcel.rb
+identical gen/models/receipt.rb
+identical gen/models/slot.rb
+identical gen/models/tagging.rb
+identical gen/models/tag.rb
+identical gen/models/ticket.rb
+identical gen/models/venue.rb
+identical gen/models/visit.rb
+identical gen/console.rb
+identical gen/public.rb
+identical gen/app.rb
+app/controllers/events_controller.rb:27: badge_attributes asks for a list of records ([[...]]), and gen knows no has_many it writes; for one record, permit badge_attributes: [...]
+ok   a list of records is an argument of a has_many's alone
+app/controllers/tickets_controller.rb:17: permit is given a splat (*names); gen reads literal names, key: :name, key: [] and key: [...]
 app/controllers/tickets_controller.rb:17: update of TicketsController permits :id, which /tickets/:id takes from the path; a tool (agent:) has one argument of a name, so leave it out of the permit
 ok   a permit gen cannot make a tool from is one line, exit 1 and nothing written
-identical gen/routes.rb
+wrote gen/routes.rb
 identical gen/assets.rb
 identical gen/locales.rb
 identical gen/controllers.rb
@@ -480,4 +534,4 @@ wrote gen/console.rb
 identical gen/public.rb
 identical gen/app.rb
 ok   an application without a schema has tools of strings
-15 tests, 90 assertions, 0 failures
+16 tests, 97 assertions, 0 failures

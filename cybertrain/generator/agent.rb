@@ -14,7 +14,7 @@ module Cybertrain
         no_tokens = AgentEmitter.refusal(tree.tree_root)
         return no_tokens unless no_tokens == ""
 
-        AgentEmitter.permit_refusal(tree.tree_specs, tree.tree_controllers, tree.tree_concerns)
+        AgentEmitter.permit_refusal(tree.tree_specs, tree.tree_controllers, tree.tree_concerns, tree.tree_root)
       end
 
       def extension_outputs(tree)
