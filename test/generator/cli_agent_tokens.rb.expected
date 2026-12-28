@@ -13,7 +13,7 @@ create config/locales/en.yml
 create db/schema.rb
 create db/migrate/.keep
 create app/controllers/application_controller.rb
-create app/models/.keep
+create app/models/application_record.rb
 create app/helpers/.keep
 create app/jobs/.keep
 create lib/tasks/.keep
@@ -118,7 +118,7 @@ create config/locales/en.yml
 create db/schema.rb
 create db/migrate/.keep
 create app/controllers/application_controller.rb
-create app/models/.keep
+create app/models/application_record.rb
 create app/helpers/.keep
 create app/jobs/.keep
 create lib/tasks/.keep
@@ -313,7 +313,7 @@ create config/locales/en.yml
 create db/schema.rb
 create db/migrate/.keep
 create app/controllers/application_controller.rb
-create app/models/.keep
+create app/models/application_record.rb
 create app/helpers/.keep
 create app/jobs/.keep
 create lib/tasks/.keep
@@ -514,7 +514,7 @@ create config/locales/en.yml
 create db/schema.rb
 create db/migrate/.keep
 create app/controllers/application_controller.rb
-create app/models/.keep
+create app/models/application_record.rb
 create app/helpers/.keep
 create app/jobs/.keep
 create lib/tasks/.keep
@@ -724,7 +724,7 @@ create config/locales/en.yml
 create db/schema.rb
 create db/migrate/.keep
 create app/controllers/application_controller.rb
-create app/models/.keep
+create app/models/application_record.rb
 create app/helpers/.keep
 create app/jobs/.keep
 create lib/tasks/.keep
@@ -941,7 +941,7 @@ create config/locales/en.yml
 create db/schema.rb
 create db/migrate/.keep
 create app/controllers/application_controller.rb
-create app/models/.keep
+create app/models/application_record.rb
 create app/helpers/.keep
 create app/jobs/.keep
 create lib/tasks/.keep
@@ -1081,7 +1081,7 @@ create config/locales/en.yml
 create db/schema.rb
 create db/migrate/.keep
 create app/controllers/application_controller.rb
-create app/models/.keep
+create app/models/application_record.rb
 create app/helpers/.keep
 create app/jobs/.keep
 create lib/tasks/.keep
@@ -1182,7 +1182,7 @@ create config/locales/en.yml
 create db/schema.rb
 create db/migrate/.keep
 create app/controllers/application_controller.rb
-create app/models/.keep
+create app/models/application_record.rb
 create app/helpers/.keep
 create app/jobs/.keep
 create lib/tasks/.keep
@@ -1294,7 +1294,7 @@ manual  app/models/user.rb: the place for these lines is gone: add them by hand 
 @@ -2,6 +2,12 @@
  # `has_secure_password` would define, written out here so that you
  # can change them.
- class User
+ class User < ApplicationRecord
 +  # A new password, whatever sets it, ends the user's agent tokens.
 +  before_update { |user| user.revoke_agent_tokens_on_new_password }
 +  # A model with this callback saves in one transaction: the old password
@@ -1437,7 +1437,7 @@ create config/locales/en.yml
 create db/schema.rb
 create db/migrate/.keep
 create app/controllers/application_controller.rb
-create app/models/.keep
+create app/models/application_record.rb
 create app/helpers/.keep
 create app/jobs/.keep
 create lib/tasks/.keep
@@ -1554,7 +1554,7 @@ manual  app/models/user.rb: there is no such file: add these lines where its cod
 @@ -2,6 +2,12 @@
  # `has_secure_password` would define, written out here so that you
  # can change them.
- class User
+ class User < ApplicationRecord
 +  # A new password, whatever sets it, ends the user's agent tokens.
 +  before_update { |user| user.revoke_agent_tokens_on_new_password }
 +  # A model with this callback saves in one transaction: the old password
@@ -1611,7 +1611,7 @@ create config/locales/en.yml
 create db/schema.rb
 create db/migrate/.keep
 create app/controllers/application_controller.rb
-create app/models/.keep
+create app/models/application_record.rb
 create app/helpers/.keep
 create app/jobs/.keep
 create lib/tasks/.keep
@@ -1782,7 +1782,7 @@ create config/locales/en.yml
 create db/schema.rb
 create db/migrate/.keep
 create app/controllers/application_controller.rb
-create app/models/.keep
+create app/models/application_record.rb
 create app/helpers/.keep
 create app/jobs/.keep
 create lib/tasks/.keep
@@ -1910,7 +1910,7 @@ create config/locales/en.yml
 create db/schema.rb
 create db/migrate/.keep
 create app/controllers/application_controller.rb
-create app/models/.keep
+create app/models/application_record.rb
 create app/helpers/.keep
 create app/jobs/.keep
 create lib/tasks/.keep
@@ -2200,7 +2200,7 @@ create config/locales/en.yml
 create db/schema.rb
 create db/migrate/.keep
 create app/controllers/application_controller.rb
-create app/models/.keep
+create app/models/application_record.rb
 create app/helpers/.keep
 create app/jobs/.keep
 create lib/tasks/.keep
@@ -2344,7 +2344,7 @@ create config/locales/en.yml
 create db/schema.rb
 create db/migrate/.keep
 create app/controllers/application_controller.rb
-create app/models/.keep
+create app/models/application_record.rb
 create app/helpers/.keep
 create app/jobs/.keep
 create lib/tasks/.keep
@@ -2386,7 +2386,7 @@ create config/locales/en.yml
 create db/schema.rb
 create db/migrate/.keep
 create app/controllers/application_controller.rb
-create app/models/.keep
+create app/models/application_record.rb
 create app/helpers/.keep
 create app/jobs/.keep
 create lib/tasks/.keep
@@ -2466,7 +2466,7 @@ create config/locales/en.yml
 create db/schema.rb
 create db/migrate/.keep
 create app/controllers/application_controller.rb
-create app/models/.keep
+create app/models/application_record.rb
 create app/helpers/.keep
 create app/jobs/.keep
 create lib/tasks/.keep

@@ -197,7 +197,7 @@ end
 test "a file whose place is gone is left alone, its diff printed and the command failed" do
   authenticated_app("gone", false, false)
   concern = read("gone/#{CONCERN}").sub("    @current_user = nil\n", "    forget_user\n")
-  model = read("gone/#{USER_MODEL}").sub("class User\n", "class Person\n")
+  model = read("gone/#{USER_MODEL}").sub("class User <", "class Person <")
   File.write("gone/#{CONCERN}", concern)
   File.write("gone/#{USER_MODEL}", model)
   outcome = generate("gone")
@@ -215,7 +215,7 @@ test "a file whose place is gone is left alone, its diff printed and the command
   assert_equal 1, command_status("gone", ["agent_tokens"])
   # Added by hand, in the method and the class they belong to: done.
   edits = Cybertrain::CLI::AgentTokenEdits
-  File.write("gone/#{USER_MODEL}", edits.edit(USER_MODEL, model.sub("class Person\n", "class User\n")))
+  File.write("gone/#{USER_MODEL}", edits.edit(USER_MODEL, model.sub("class Person <", "class User <")))
   File.write("gone/#{CONCERN}", concern.sub("    id = session[:session_id].to_s\n", "    return resume_agent if agent_request? # agents\n    id = session[:session_id].to_s\n"))
   assert_equal [], generate("gone").blocked
   assert_equal 0, command_status("gone", ["agent_tokens"])

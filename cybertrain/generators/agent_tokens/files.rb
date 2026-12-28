@@ -289,7 +289,7 @@ module Cybertrain
           # record is saved. `password=` and `authenticate` are what Rails'
           # `has_secure_password` would define, written out here so that you
           # can change them.
-          class User
+          class User < ApplicationRecord
             MIN_PASSWORD_LENGTH = 8
             # How long a confirmation link works: three days (--confirmable).
             CONFIRMATION_TOKEN_TTL = 3 * 24 * 3600
@@ -310,7 +310,7 @@ module Cybertrain
           # record is saved. `password=` and `authenticate` are what Rails'
           # `has_secure_password` would define, written out here so that you
           # can change them.
-          class User
+          class User < ApplicationRecord
             MIN_PASSWORD_LENGTH = 8
 
             validates :email_address, presence: true
@@ -409,12 +409,11 @@ module Cybertrain
           # routes config/routes.rb marks `agent:`, and every before_action judges
           # the program as it judges the user (the Authentication concern's
           # resume_agent). Only the token's SHA-256 digest is stored, so the token
-          # is shown once, when it is issued. Columns, the Cybertrain::Model
-          # superclass and `user` (from the user_id foreign key) come from
-          # gen/models/agent_token.rb.
+          # is shown once, when it is issued. Columns and `user` (from the user_id
+          # foreign key) come from gen/models/agent_token.rb.
           #
           # Written by the generator; it is yours to change.
-          class AgentToken
+          class AgentToken < ApplicationRecord
             # Every token starts with it: what tells one from another service's
             # bearer token, for the application and for a scanner of leaked secrets.
             PREFIX = "ctat_"
@@ -476,11 +475,10 @@ module Cybertrain
           # completed after it, refused calls too. It holds the names of the
           # arguments a program sent, never their values, which may be personal
           # data. A line outlives its token and its user; `agent_token:prune DAYS`
-          # deletes old ones. Columns and the Cybertrain::Model superclass come from
-          # gen/models/agent_event.rb.
+          # deletes old ones. Columns come from gen/models/agent_event.rb.
           #
           # Written by the generator; it is yours to change.
-          class AgentEvent
+          class AgentEvent < ApplicationRecord
             # What a string column holds of a text the caller had a hand in: MySQL
             # refuses a longer one.
             TEXT_LIMIT = 255

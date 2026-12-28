@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.3
+
+- `cybertrain generate agent_tokens` writes its models as Rails does:
+  `class AgentToken < ApplicationRecord` and `class AgentEvent <
+  ApplicationRecord`, which needs CyberTrain 0.7.0's models (main from bfe8fbf).
+  Models an earlier version wrote keep working; run again, the generator prints
+  the difference. A `User` that has a superclass or none takes its lines as
+  before.
+- A `create` tool requires a boolean or `:json` argument whose column takes no
+  NULL where the model validates its presence: the `false` or the empty value a
+  new record starts with counts as blank in that CyberTrain, as in Rails.
+
 ## 0.1.2
 
 - It needs CyberTrain 0.7.0's parameters (main from 58752bb), and `gen` reads

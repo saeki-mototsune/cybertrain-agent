@@ -365,7 +365,7 @@ module Cybertrain
           next unless decl.name == name
 
           type = value_type(decl.type.to_sym)
-          # attribute takes a literal alone (AttributesScan).
+          # attribute takes a literal; a lambda's default comes as ":given".
           start = decl.default == "" ? "nil" : decl.default
           # A date's default is written as a String, which is not what the
           # record holds.
@@ -395,7 +395,8 @@ module Cybertrain
       def self.column_start(column)
         case column.type
         when :date, :datetime then ModelsEmitter.initial_value(column) == "nil" ? "nil" : ":given"
-        when :json then column.null ? "nil" : ":given"
+        # An empty object, blank as "" is.
+        when :json then column.null ? "nil" : "\"\""
         when :exact_decimal
           text = column.default.to_s.strip
           return column.null ? "nil" : "0" if text == "" || text.upcase == "NULL"

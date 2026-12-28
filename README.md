@@ -8,7 +8,7 @@ and an OpenAPI document describes what may be called. It is a spin package,
 compiled into the application that depends on it.
 
 ```sh
-cybertrain spin add cybertrain-agent --git https://github.com/saeki-mototsune/cybertrain-agent --ref v0.1.2
+cybertrain spin add cybertrain-agent --git https://github.com/saeki-mototsune/cybertrain-agent --ref v0.1.3
 cybertrain generate agent_tokens
 ```
 
