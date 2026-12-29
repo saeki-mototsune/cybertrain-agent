@@ -293,6 +293,20 @@ test "the routes go right after the draw line, however the account's route is wr
   end
 end
 
+test "they go there in a routes file written for Rails too" do
+  authenticated_app("rails", false, false)
+  path = "rails/config/routes.rb"
+  given = read(path).sub("Cybertrain::Routes.draw do\n", "Rails.application.routes.draw do\n")
+  File.write(path, given)
+  assert_equal [], generate("rails").blocked
+  drawn = read(path)
+  lines = drawn.lines - given.lines
+  assert_equal given.sub("routes.draw do\n", "routes.draw do\n#{lines.join}"), drawn
+  assert_includes lines.join, "/account/agent_tokens"
+  generate("rails")
+  assert_equal drawn, read(path)
+end
+
 test "a controller's own agent_request? or agent_user_id stops it before writing" do
   authenticated_app("taken", false, false)
   concern = "taken/app/controllers/concerns/support_desk.rb"

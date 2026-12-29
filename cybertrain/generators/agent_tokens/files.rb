@@ -39,7 +39,7 @@
 #                          authentication --force` keeps them with it
 #   CLI::Authentication    GenerateResult, record_file, record_migration,
 #                          manual_change, included?, INCLUDE_LINE
-#   CLI::Scaffold          require_routes!, migration_file, DRAW_LINE
+#   CLI::Scaffold          require_routes!, migration_file, draw_line
 #   CLI::Templates         add_requires
 #   CLI::Build.app_name, CLI::LineDiff.as_utf8, CLI::InvalidArgument,
 #   CLI::SourceEdit        insert_after_line, indent
@@ -339,7 +339,7 @@ module Cybertrain
         end
 
         drawn = CLI::SourceEdit.indent(ROUTES)
-        File.write(path, CLI::SourceEdit.insert_after_line(source, CLI::Scaffold::DRAW_LINE, drawn))
+        File.write(path, CLI::SourceEdit.insert_after_line(source, CLI::Scaffold.draw_line(source), drawn))
         puts "route #{ROUTE_MARK}"
         true
       end
