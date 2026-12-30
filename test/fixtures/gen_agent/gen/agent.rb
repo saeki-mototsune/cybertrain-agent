@@ -97,6 +97,7 @@ module Gen
           Field.scalar_field("extras", :json, false, ""),
           Field.scalar_field("notify", :boolean, false, false),
           Field.scalar_field("nickname", :string, false, nil),
+          Field.list_field("slot_ids", :integer),
           Field.list_field("labels", :string),
           Field.nested_field("slots_attributes", :object_list, ["Slot"], [
             Field.scalar_field("title", :string, true, nil),
@@ -132,6 +133,7 @@ module Gen
           Field.scalar_field("extras", :json, false, ""),
           Field.scalar_field("notify", :boolean, false, false),
           Field.scalar_field("nickname", :string, false, nil),
+          Field.list_field("slot_ids", :integer),
           Field.list_field("labels", :string),
           Field.nested_field("slots_attributes", :object_list, ["Slot"], [
             Field.scalar_field("id", :integer, false, nil),
@@ -220,6 +222,7 @@ module Gen
           Field.not_null_field("ends_at", :datetime),
           Field.scalar_field("source", :string, false, nil, ["web", "desk"]),
           Field.scalar_field("until_on", :date, false, :given),
+          Field.list_field("parcel_ids", :integer),
           Field.list_field("tag_ids", :integer),
           Field.nested_field("receipt_attributes", :object, ["Receipt"], [
             Field.scalar_field("number", :string, false, ""),
