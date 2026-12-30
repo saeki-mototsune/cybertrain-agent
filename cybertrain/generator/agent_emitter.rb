@@ -5,7 +5,7 @@ require "cybertrain/generator/model_naming"
 require "cybertrain/generator/model_validation"
 require "cybertrain/generator/models_emitter"
 require "cybertrain/generator/enum_emitter"
-require "cybertrain/generator/collection_emitter"
+require "cybertrain/generator/association_write_emitter"
 
 module Cybertrain
   module Gen
@@ -324,15 +324,16 @@ module Cybertrain
         plan.kind == :has_many && !plan.through? && (plan.dependent == :destroy || plan.dependent == :delete_all)
       end
 
-      # Whether the name is a has_many's ids that nothing writes: gen has the
-      # writer of a has_many through: alone, and the model may define one.
+      # Whether the name is a has_many's ids that nothing writes: gen has no
+      # writer for one that a foreign key alone makes, nor for a has_many
+      # through: that is only read, and the model may define one.
       def self.ids_unwritten?(name, model)
         table_model = model.agent_table_model
         plan = ids_plan(name, model)
         return false if plan.kind != :has_many || table_model.secure_defined.include?("#{name}=")
         return false if table_model.source_table.columns.any? { |column| column.name == name }
 
-        !CollectionEmitter.writable_through?(plan)
+        !AssociationWriteEmitter.assigned?(plan)
       end
 
       def self.ids_plan(name, model)

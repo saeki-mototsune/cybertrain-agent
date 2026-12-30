@@ -309,7 +309,7 @@ end
 class EventsController < BaseController
   def update
     @event = Event.find(params[:id])
-    @event.update(params.expect(event: [:name, { slots_attributes: [:title] }]))
+    @event.update(params.expect(event: [:name, { slot_ids: [], slots_attributes: [:title] }]))
     return head(:not_acceptable) if @event.name == "Stream only"
 
     redirect_to "/articles"
@@ -408,6 +408,7 @@ Cybertrain::Agent.register_tool(
   Cybertrain::Agent::Tool.new(
     "events_update", :update, "PATCH", "/events/:id", "event", "event", ["Event"],
     [Field.scalar_field("name", :string, false, ""),
+     Field.list_field("slot_ids", :integer),
      Field.nested_field("slots_attributes", :object_list, ["Slot"], [Field.scalar_field("title", :string, true, nil)])],
     Field.no_words, ""
   )
@@ -698,6 +699,22 @@ test "an empty list of nested records changes nothing" do
   # Nothing else was sent: the action finds no event in its parameters.
   assert_equal 400, write("PATCH", path, '{"event":{"slots_attributes":[]}}').status
   assert_equal 1, Slot.count
+end
+
+test "a list of ids decides which records an event has, and deletes none" do
+  reset
+  Slot.delete_all
+  event = an_event
+  kept = Slot.create({ "title" => "kept", "event_id" => event.id })
+  left = Slot.create({ "title" => "left", "event_id" => event.id })
+  taken = Slot.create({ "title" => "taken", "event_id" => an_event.id })
+  path = "/events/#{event.id}"
+  assert_equal 200, write("PATCH", path, "{\"event\":{\"slot_ids\":[#{kept.id},#{taken.id}]}}").status
+  assert_equal ["kept", "taken"], Slot.where(event_id: event.id).order(:id).to_a.map { |slot| slot.title }
+  assert_equal 3, Slot.count
+  # An id that no slot has is refused, and nothing is written.
+  assert_equal 404, write("PATCH", path, "{\"event\":{\"slot_ids\":[#{left.id},#{taken.id + 1}]}}").status
+  assert_equal ["kept", "taken"], Slot.where(event_id: event.id).order(:id).to_a.map { |slot| slot.title }
 end
 
 test "an update without a format that wrote nested records says that it may have saved" do

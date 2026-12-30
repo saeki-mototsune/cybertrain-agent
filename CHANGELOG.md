@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.5
+
+- A tool takes the ids of a declared `has_many` that the action permits
+  (`comment_ids: []`), as it takes those of a `has_many through:`: CyberTrain
+  writes `comment_ids=` for both now. An `update` tool still leaves them out
+  where `dependent:` would delete the records that are not in the list, unless
+  the delete is opened too. It needs CyberTrain's main from 2c5199d.
+
 ## 0.1.4
 
 - The generator takes a `config/routes.rb` that opens with Rails' line,

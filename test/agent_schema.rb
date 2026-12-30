@@ -152,6 +152,7 @@ test "a create's columns of every type, and its nested records" do
                '"price":{"type":"number"},"open_to_all":{"type":"boolean"},' \
                '"held_on":{"type":"string","format":"date"},"doors_at":{"type":"string","format":"date-time"},' \
                '"extras":{"type":"string","description":"JSON as text."},"notify":{"type":"boolean"},"nickname":{"type":"string"},' \
+               '"slot_ids":{"type":"array","items":{"type":"integer"}},' \
                '"labels":{"type":"array","items":{"type":"string"}},' \
                '"slots_attributes":{"type":"array","items":{"type":"object","properties":{' \
                '"title":{"type":"string","minLength":1},"minutes":{"type":"integer","exclusiveMinimum":0}},' \
