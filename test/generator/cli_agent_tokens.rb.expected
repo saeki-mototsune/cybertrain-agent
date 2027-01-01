@@ -2224,7 +2224,7 @@ create app/views/layouts/application.html.erb
 create public/404.html
 create public/500.html
 create public/up.html
-create bin/rails.rb
+create bin/own_draw.rb
 create bin/gen.rb
 create bin/db.rb
 create Dockerfile
@@ -2273,8 +2273,8 @@ route resource :session, resources :passwords, resource :account, get/post /sign
 route jobs_page "/admin/jobs", before_action: :require_admin, skip_before_action: :require_authentication
 insert app/views/layouts/application.html.erb (<%= render "sessions/nav" %>)
 insert test/test_helper.rb (include SessionTestHelper)
-insert config/app.rb (RAILS_BASE_URL)
-insert bin/rails.rb (require "cybertrain/jobs", require "cybertrain/mailer", require "cybertrain/mailer/later", require "cybertrain/rate_limit")
+insert config/app.rb (OWN_DRAW_BASE_URL)
+insert bin/own_draw.rb (require "cybertrain/jobs", require "cybertrain/mailer", require "cybertrain/mailer/later", require "cybertrain/rate_limit")
 insert bin/db.rb (require "cybertrain/jobs", require "cybertrain/mailer", require "cybertrain/mailer/later", require "cybertrain/rate_limit")
 insert config/deploy.yml (the worker role, uncommented)
 create db/migrate/20261225120002_create_agent_tokens.rb
@@ -2296,7 +2296,7 @@ insert app/controllers/accounts_controller.rb (agent tokens)
 insert app/controllers/passwords_controller.rb (agent tokens)
 insert lib/tasks/user.rake (agent tokens)
 route /account/agent_tokens
-insert bin/rails.rb (require "cybertrain/agent")
+insert bin/own_draw.rb (require "cybertrain/agent")
 insert bin/db.rb (require "cybertrain/agent")
 identical db/migrate/20261225120002_create_agent_tokens.rb
 identical db/migrate/20261225120003_create_agent_events.rb
@@ -2317,9 +2317,9 @@ identical app/controllers/accounts_controller.rb (agent tokens)
 identical app/controllers/passwords_controller.rb (agent tokens)
 identical lib/tasks/user.rake (agent tokens)
 identical route /account/agent_tokens
-identical bin/rails.rb (require "cybertrain/agent")
+identical bin/own_draw.rb (require "cybertrain/agent")
 identical bin/db.rb (require "cybertrain/agent")
-ok   they go there in a routes file written for Rails too
+ok   they go there in a routes file that starts with Cybertrain::Routes.draw too
 create spin.toml
 create .gitignore
 create .env.example
@@ -2729,4 +2729,4 @@ identical bin/db.rb (require "cybertrain/mysql" loads cybertrain/jobs, cybertrai
 identical config/deploy.yml (the worker role)
 ok   an application on MySQL gets the same files
 ok   every text of the page is in the en and ja dictionaries
-20 tests, 245 assertions, 0 failures
+20 tests, 246 assertions, 0 failures
