@@ -376,25 +376,25 @@ def refused_names(name, values, context = :create)
   when "articles"
     record = Article.new(values)
     record.valid?(context)
-    record.errors.each { |attr, _message| out << attr.to_s }
+    record.errors.keys.each { |attr| out << attr.to_s }
   when "comments"
     # article_id comes from the path.
     record = Comment.new(values)
     record.article_id = 1
     record.valid?(context)
-    record.errors.each { |attr, _message| out << attr.to_s }
+    record.errors.keys.each { |attr| out << attr.to_s }
   when "events"
     record = Event.new(values)
     record.valid?(context)
-    record.errors.each { |attr, _message| out << attr.to_s }
+    record.errors.keys.each { |attr| out << attr.to_s }
   when "memos"
     record = Memo.new(values)
     record.valid?(context)
-    record.errors.each { |attr, _message| out << attr.to_s }
+    record.errors.keys.each { |attr| out << attr.to_s }
   else
     record = Ticket.new(values)
     record.valid?(context)
-    record.errors.each { |attr, _message| out << attr.to_s }
+    record.errors.keys.each { |attr| out << attr.to_s }
   end
   out
 end
