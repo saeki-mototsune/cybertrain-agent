@@ -2319,7 +2319,7 @@ identical lib/tasks/user.rake (agent tokens)
 identical route /account/agent_tokens
 identical bin/rails.rb (require "cybertrain/agent")
 identical bin/db.rb (require "cybertrain/agent")
-ok   they go there in a routes file written for Rails too
+ok   they go there in a routes file that starts with Cybertrain::Routes.draw too
 create spin.toml
 create .gitignore
 create .env.example
@@ -2729,4 +2729,4 @@ identical bin/db.rb (require "cybertrain/mysql" loads cybertrain/jobs, cybertrai
 identical config/deploy.yml (the worker role)
 ok   an application on MySQL gets the same files
 ok   every text of the page is in the en and ja dictionaries
-20 tests, 245 assertions, 0 failures
+20 tests, 246 assertions, 0 failures

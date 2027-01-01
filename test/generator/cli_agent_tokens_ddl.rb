@@ -20,7 +20,7 @@ test "MySQL's statements for the two tables" do
   options = Cybertrain::DB::MySQL::DDL::TABLE_OPTIONS
   tokens = CreateAgentTokens.new
   tokens.up
-  sql = tokens.operations.flat_map { |op| Cybertrain::DB::MySQL::DDL.statements(op) }
+  sql = tokens.operations__migration.flat_map { |op| Cybertrain::DB::MySQL::DDL.statements(op) }
   assert_equal [
     "CREATE TABLE `agent_tokens` (`id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, `user_id` BIGINT NOT NULL, " \
     "`name` VARCHAR(255) NOT NULL, `token_digest` VARCHAR(255) NOT NULL, `token_prefix` VARCHAR(255) NOT NULL, " \
@@ -32,7 +32,7 @@ test "MySQL's statements for the two tables" do
   ], sql
   events = CreateAgentEvents.new
   events.up
-  sql = events.operations.flat_map { |op| Cybertrain::DB::MySQL::DDL.statements(op) }
+  sql = events.operations__migration.flat_map { |op| Cybertrain::DB::MySQL::DDL.statements(op) }
   assert_equal [
     "CREATE TABLE `agent_events` (`id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, `agent_token_id` BIGINT NOT NULL, " \
     "`token_name` VARCHAR(255) NOT NULL, `user_id` BIGINT NOT NULL, `tool_name` VARCHAR(255) NOT NULL, " \

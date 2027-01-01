@@ -95,7 +95,7 @@ end
 
 test "it draws the page's routes and requires the subsystem" do
   assert_equal <<~RUBY, read("shop/config/routes.rb")
-    Cybertrain::Routes.draw do
+    Rails.application.routes.draw do
       get "/account/agent_tokens", to: "agent_tokens#index", as: "account_agent_tokens"
       post "/account/agent_tokens", to: "agent_tokens#create"
       delete "/account/agent_tokens/:id", to: "agent_tokens#destroy", as: "account_agent_token"
@@ -286,24 +286,25 @@ test "the routes go right after the draw line, however the account's route is wr
     mine = routes.sub(resource, form)
     File.write("block/config/routes.rb", mine)
     generate("block")
-    expected = mine.sub("Cybertrain::Routes.draw do\n", "Cybertrain::Routes.draw do\n#{drawn}")
+    expected = mine.sub("Rails.application.routes.draw do\n", "Rails.application.routes.draw do\n#{drawn}")
     assert_equal expected, read("block/config/routes.rb")
     generate("block")
     assert_equal expected, read("block/config/routes.rb")
   end
 end
 
-test "they go there in a routes file written for Rails too" do
-  authenticated_app("rails", false, false)
-  path = "rails/config/routes.rb"
-  given = read(path).sub("Cybertrain::Routes.draw do\n", "Rails.application.routes.draw do\n")
+test "they go there in a routes file that starts with Cybertrain::Routes.draw too" do
+  authenticated_app("own_draw", false, false)
+  path = "own_draw/config/routes.rb"
+  given = read(path).sub("Rails.application.routes.draw do\n", "Cybertrain::Routes.draw do\n")
+  assert given.start_with?("Cybertrain::Routes.draw do\n")
   File.write(path, given)
-  assert_equal [], generate("rails").blocked
+  assert_equal [], generate("own_draw").blocked
   drawn = read(path)
   lines = drawn.lines - given.lines
-  assert_equal given.sub("routes.draw do\n", "routes.draw do\n#{lines.join}"), drawn
+  assert_equal given.sub("Routes.draw do\n", "Routes.draw do\n#{lines.join}"), drawn
   assert_includes lines.join, "/account/agent_tokens"
-  generate("rails")
+  generate("own_draw")
   assert_equal drawn, read(path)
 end
 
