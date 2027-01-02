@@ -12,7 +12,7 @@ require_relative "../fixtures/gen_agent/gen/models/comment"
 require_relative "../fixtures/gen_agent/app/models/article"
 require_relative "../fixtures/gen_agent/app/models/comment"
 
-# The application test/agent_mcp.rb and test/agent_mcp_legacy.rb call at
+# The application test/framework/agent_mcp.rb and test/framework/agent_mcp_legacy.rb call at
 # /mcp: a controller, its routes and tools, hand-written in the shape gen
 # writes them, a Store in memory and what builds a client's messages.
 

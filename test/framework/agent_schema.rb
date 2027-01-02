@@ -33,7 +33,7 @@ require_relative "fixtures/gen_agent/app/models/agent_token"
 require_relative "fixtures/gen_agent/gen/agent"
 
 # The tools gen/agent.rb registers and the JSON Schemas of their arguments:
-# the checked-in gen/agent.rb of test/fixtures/gen_agent (test/gen_agent.rb
+# the checked-in gen/agent.rb of test/fixtures/gen_agent (test/framework/gen_agent.rb
 # compares it with the emitter), then every rule of `validates` on models of
 # this file. Model links SQLite through FFI, so the snapshot comes from the
 # compiled binary (spikes/NOTES.md rule 23).

@@ -4,7 +4,7 @@ require_relative "support/agent_mcp_app"
 
 # The MCP server at /mcp for clients of 2025-11-25 and 2025-06-18, which
 # begin with `initialize` and send no `_meta` of the later protocol
-# (test/agent_mcp.rb has that one, and what stands before any message).
+# (test/framework/agent_mcp.rb has that one, and what stands before any message).
 # cybertrain/agent links SQLite through FFI, so the snapshot comes from the
 # compiled binary (spikes/NOTES.md rule 23).
 
