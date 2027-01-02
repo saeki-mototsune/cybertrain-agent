@@ -12,7 +12,7 @@ require_relative "fixtures/gen_agent/gen/models/comment"
 require_relative "fixtures/gen_agent/app/models/article"
 require_relative "fixtures/gen_agent/app/models/comment"
 
-# What a door that names a tool calls (test/agent_access.rb has the REST
+# What a door that names a tool calls (test/framework/agent_access.rb has the REST
 # door): Dispatcher#run_tool, which takes the arguments side by side, and
 # TokenGate, which says whom a request's token acts for. A call refused
 # before its action leaves its line in the audit log, without a value.

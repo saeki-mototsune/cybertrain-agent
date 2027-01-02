@@ -6,7 +6,7 @@ require_relative "support/agent_mcp_app"
 
 # The MCP server at /mcp (Cybertrain::Agent::Mcp) as a client of the
 # 2026-07-28 protocol sees it, and what stands before any message: the
-# method, the Origin, the token. test/agent_mcp_legacy.rb has the clients
+# method, the Origin, the token. test/framework/agent_mcp_legacy.rb has the clients
 # that begin with `initialize`. cybertrain/agent links SQLite through FFI, so
 # the snapshot comes from the compiled binary (spikes/NOTES.md rule 23).
 

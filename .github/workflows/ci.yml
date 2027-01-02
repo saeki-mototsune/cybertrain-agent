@@ -52,6 +52,7 @@ jobs:
       - run: script/generator-test
       - run: script/test --cruby
 
+  # Every test compiled, as `spin publish` runs them.
   tests:
     runs-on: ubuntu-26.04
     timeout-minutes: 60
@@ -65,7 +66,13 @@ jobs:
           ref: ${{ env.FRAMEWORK_REF }}
           path: CyberTrain
           persist-credentials: false
-      # script/test writes the fixture's models under Ruby.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: saeki-mototsune/cybertrain-authentication
+          path: cybertrain-authentication
+          persist-credentials: false
+      # script/generator-test runs under Ruby, and script/test writes the
+      # fixture's models under it.
       - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
         with:
           ruby-version: "3.3"
@@ -74,7 +81,7 @@ jobs:
       - uses: ./.github/actions/setup-spinel
         with:
           cybertrain: CyberTrain
-      - run: script/test
+      - run: spin test
 
   # An application with the generated tokens, built, served and driven by
   # curl and the official MCP SDK's client. The client needs Node.js 20 or

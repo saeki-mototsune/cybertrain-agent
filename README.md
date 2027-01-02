@@ -94,6 +94,7 @@ variables:
 ## Development
 
 ```sh
+spin test                         # script/generator-test and script/test: what `spin publish` asks for
 script/test                       # every test, compiled: some minutes each
 script/test agent_mcp gen_agent   # these ones
 script/test --cruby               # the same under Ruby, in seconds: no proof that they compile
@@ -105,9 +106,12 @@ They use a checkout of CyberTrain in `../CyberTrain`, or in `CYBERTRAIN_ROOT`,
 and `script/test` needs Ruby and the Spinel release that checkout pins on
 `PATH`. The generated models of `test/fixtures/gen_agent` are not committed:
 `script/test` writes them with that checkout's gen.
-`spin test` does not run here: the tests need the framework, which this
-package does not depend on, so `script/test` runs them in a package that
-depends on both.
+
+`spin test`, which `spin publish` runs first, is the program `test/package.rb`:
+it runs `script/generator-test` and `script/test`, compiled, and shows their
+output only when they fail. The tests in `test/framework` need the framework,
+which this package does not depend on, so `script/test` runs them in a package
+that depends on both.
 
 `script/generator-test` and `script/served-e2e` start from an application with
 `generate authentication`, and use a checkout of cybertrain-authentication in
